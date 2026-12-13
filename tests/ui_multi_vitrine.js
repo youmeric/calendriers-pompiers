@@ -11,7 +11,8 @@ function check(c, m) { console.log(`${c ? "OK  " : "FAIL"} ${m}`); if (!c) proce
   const watch = (p, n) => p.on("pageerror", (e) => errors.push(`${n}: ${e.message}`));
   const v = await (await browser.newContext({ viewport: { width: 1360, height: 900 } })).newPage(); watch(v, "vitrine");
   await v.goto(`${VITRINE}/`); await v.waitForTimeout(800);
-  check((await v.textContent("h1")).includes("Votre tournée") && await v.locator(".v-pillars article").count() === 4
+  check((await v.textContent("h1")).includes("application de la tournée des calendriers") && (await v.textContent(".v-hero-title")).includes("Votre tournée")
+    && await v.locator(".v-pillars article").count() === 4
     && await v.locator(".v-finance-grid article").count() === 6 && await v.locator("#securite article").count() === 6
     && (await v.textContent(".v-footer")).includes("votrecaserne."), "vitrine : accroche, étapes, finances, 6 points de sécurité, accès des casernes existantes");
   // on descend toute la page pour charger les images différées, comme un visiteur
@@ -56,6 +57,10 @@ function check(c, m) { console.log(`${c ? "OK  " : "FAIL"} ${m}`); if (!c) proce
   await p.reload(); await p.waitForTimeout(1200);
   check((await p.textContent("#pf-demandes")).includes("Formule : Amicale"), "admin central : la demande indique la formule");
   // pages secondaires
+  await v.goto(`${VITRINE}/guide-tournee-calendriers`); await v.waitForTimeout(400);
+  check((await v.textContent("h1")).includes("tournée des calendriers") && await v.locator(".v-doc h2").count() >= 7
+    && await v.evaluate(() => getComputedStyle(document.querySelector(".v-doc-cta .v-button-red")).color === "rgb(255, 255, 255)"), "guide de la tournée");
+  await v.goto(`${VITRINE}/`); await v.waitForTimeout(400);
   await v.click('.v-footer-bottom a[href="/mentions-legales"]'); await v.waitForTimeout(500);
   check((await v.textContent("h1")).includes("Mentions légales"), "pied de page → mentions légales");
   await m.goto(`${VITRINE}/acces?q=xyz`); await m.waitForTimeout(500);

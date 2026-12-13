@@ -77,6 +77,11 @@ with v:
     ml = v.get("/mentions-legales")
     check(ml.status_code == 200 and "Mentions légales" in ml.text and "OVH SAS" in ml.text and "article 6, III, 2" in ml.text
           and "mailto:contact@almaneo.test" in ml.text and "__" not in ml.text.replace("__V__", ""), "mentions légales (éditeur, hébergeur, contact)")
+    import re as _re
+    check("<title>Application calendrier des pompiers" in h and _re.search(r"<h1[^>]*>.*application de la tournée des calendriers", h), "référencement : titre et h1 avec « application calendrier pompiers »")
+    gd = v.get("/guide-tournee-calendriers")
+    check(gd.status_code == 200 and "<h1>Organiser la tournée des calendriers des pompiers</h1>" in gd.text and "__" not in gd.text.replace("__V__", "")
+          and "/guide-tournee-calendriers</loc>" in v.get("/sitemap.xml").text and 'href="/guide-tournee-calendriers"' in h, "guide de la tournée : page, sitemap et liens")
     cg = v.get("/conditions-generales")
     check(cg.status_code == 200 and "article 28 du RGPD" in cg.text and "293 B" in cg.text and "OVH SAS" in cg.text
           and "__" not in cg.text.replace("__V__", ""), "conditions générales de vente")

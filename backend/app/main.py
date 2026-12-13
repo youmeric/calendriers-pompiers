@@ -2814,6 +2814,9 @@ VITRINE_PAGES = {
     "/mentions-legales": ("mentions-legales", "Mentions légales", "Éditeur, hébergeur et crédits du site.", True),
     "/confidentialite": ("confidentialite", "Politique de confidentialité", "Ce que nous faisons des données personnelles.", True),
     "/acces": ("acces", "Accéder à l'espace de votre caserne", "Retrouvez l'adresse de l'espace de votre caserne.", True),
+    "/guide-tournee-calendriers": ("guide-tournee-calendriers", "Organiser la tournée des calendriers des pompiers : le guide",
+                                   "Secteurs, équipes, dates, suivi maison par maison, dons, caisse et bilan : le guide pratique "
+                                   "de la tournée des calendriers des sapeurs-pompiers.", True),
     "/conditions-generales": ("conditions-generales", "Conditions générales de vente et d'utilisation",
                               "Abonnement, prix, données personnelles et engagements du service.", True),
 }
