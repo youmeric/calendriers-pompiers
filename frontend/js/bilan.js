@@ -1,5 +1,6 @@
-/* Onglet « Suivi & dons » de l'admin : réglages (suivi, dons, SumUp), avancement et totaux
-   par secteur, paiements carte en attente, export des dons. */
+/* Onglets « Suivi » (avancement et totaux par secteur, carte en direct, signalements, paiements carte
+   en attente) et « Réglages » (suivi, dons, SumUp, sauvegardes, RGPD, mentions) de l'admin ;
+   export des dons (bouton de l'onglet Trésorerie). La caisse du trésorier est dans treso.js. */
 (() => {
   "use strict";
   const { escapeHtml, fetchJSON, showToast, sectorCode, toPolys, addBaseLayers, doneCount, AVANCEMENT, progress, provText } = window.Common;
@@ -25,7 +26,7 @@
   const put = (body) => api("/api/admin/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
   function flashSaved() {
-    const el = $("bilan-saved");
+    const el = $(!$("reglages-view").hidden ? "reglages-saved" : "bilan-saved");
     el.hidden = false;
     el.classList.remove("pop");
     void el.offsetWidth;
@@ -52,7 +53,7 @@
     $("recus-toggle").checked = st.recus_actifs !== false;
     $("recus-toggle").disabled = !st.dons_actifs || !st.suivi_adresses;
     // réglages simples (data-setting) : remplis au chargement, enregistrés à chaque changement
-    document.querySelectorAll("#bilan-view .set-group [data-setting]").forEach((el) => {
+    document.querySelectorAll("#reglages-view .set-group [data-setting]").forEach((el) => {
       const k = el.dataset.setting;
       if (el.hasAttribute("data-secret")) {
         if (fields) el.value = "";
@@ -72,7 +73,7 @@
       + `${p.telephones} téléphone(s), ${p.notes} note(s), ${p.connexions} connexion(s), ${p.journal} ligne(s) de journal effacé(s).` : "";
   }
 
-  document.querySelectorAll("#bilan-view .set-group [data-setting]").forEach((el) => el.addEventListener("change", () => {
+  document.querySelectorAll("#reglages-view .set-group [data-setting]").forEach((el) => el.addEventListener("change", () => {
     const k = el.dataset.setting;
     if (el.hasAttribute("data-secret") && !el.value) return;
     const v = el.hasAttribute("data-number") ? Number(String(el.value).replace(",", ".")) : el.value;
@@ -106,7 +107,7 @@
     codes = new Map();
     const datas = await Promise.all(index.communes.map((c) => fetchJSON(`/api/communes/${encodeURIComponent(c.slug)}`)));
     datas.forEach((d) => d.sectors.forEach((s, i) => codes.set(s.id, { code: sectorCode(d.commune.nom, i, s), couleur: s.couleur, nom: s.nom })));
-    $("bilan-title").textContent = `Suivi & dons — ${window.Common.tourneeTitle(index.annee)}`;
+    $("bilan-title").textContent = `Suivi — ${window.Common.tourneeTitle(index.annee)}`;
   }
 
   function tag(id) {
@@ -252,88 +253,6 @@
     }
   });
 
-  // ---- dons hors tournée (boîte aux lettres de la caserne, reçus après la tournée…) ----
-  const MODE_AX = { especes: "espèces", cheque: "chèque", cb: "carte" };
-
-  async function loadAnnexes() {
-    const r = await api("/api/admin/dons-annexes");
-    const actifs = r.dons.filter((d) => !d.annule_le);
-    $("annexes-list").innerHTML = r.dons.length ? `<p class="hint">${actifs.length} don${actifs.length > 1 ? "s" : ""} hors tournée en ${r.annee} : <b>${euros(r.totaux.total)}</b></p>
-      <table class="bilan-table annexes-table"><thead><tr><th>N°</th><th>Date</th><th>Origine</th><th>Montant</th><th>Précisions</th><th>Saisi par</th><th></th></tr></thead><tbody>
-      ${r.dons.map((d) => `<tr data-id="${d.id}" class="${d.annule_le ? "annule" : ""}"><td>${d.numero}</td>
-        <td>${new Date(d.created_at).toLocaleDateString("fr-FR")}</td><td>${escapeHtml(d.origine_label)}</td>
-        <td><b>${euros(d.montant)}</b> ${MODE_AX[d.mode]}${d.tx_code ? ` <small>n° ${escapeHtml(d.tx_code)}</small>` : ""}</td>
-        <td>${escapeHtml(d.note)}${d.annule_le ? `<small class="hint">annulé : ${escapeHtml(d.motif || "")}</small>` : ""}</td><td>${escapeHtml(d.par)}</td>
-        <td>${d.annule_le ? "" : `<button type="button" class="icon-btn danger" data-act="annuler" aria-label="Annuler ce don">✕</button>`}</td></tr>`).join("")}
-      </tbody></table>` : `<p class="hint">Aucun don hors tournée pour l'instant.</p>`;
-  }
-
-  $("ax-mode").addEventListener("change", () => { $("ax-cheque-box").hidden = $("ax-mode").value !== "cheque"; });
-  $("annexe-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const montant = Number(String($("ax-montant").value).replace(",", ".").replace(/[^0-9.]/g, ""));
-    if (!(montant > 0)) { showToast("Indiquez le montant du don.", true); return; }
-    try {
-      const d = await api("/api/admin/dons-annexes", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ montant, mode: $("ax-mode").value, origine: $("ax-origine").value, note: $("ax-note").value.trim(),
-          tx_code: $("ax-mode").value === "cheque" ? $("ax-tx").value.trim() : "" }) });
-      showToast(`Don de ${euros(d.montant)} ajouté (n° ${d.numero}) ✓`);
-      $("ax-montant").value = ""; $("ax-note").value = ""; $("ax-tx").value = "";
-      await render();
-      await loadAnnexes();
-    } catch (err) { showToast(err.message, true); }
-  });
-  $("annexes-list").addEventListener("click", async (e) => {
-    const btn = e.target.closest('[data-act="annuler"]');
-    if (!btn) return;
-    const motif = prompt("Motif de l'annulation (le don reste au registre, marqué annulé) :", "erreur de saisie");
-    if (motif === null) return;
-    try {
-      await api(`/api/admin/dons-annexes/${btn.closest("tr").dataset.id}?motif=${encodeURIComponent(motif)}`, { method: "DELETE" });
-      showToast("Don annulé");
-      await render();
-      await loadAnnexes();
-    } catch (err) { showToast(err.message, true); }
-  });
-
-  // ---- caisse ----
-  function renderRemises(rows) {
-    const items = rows.flatMap((s) => s.caisse.remises.map((r) => ({ ...r, sector_id: s.sector_id })))
-      .sort((a, b) => b.created_at.localeCompare(a.created_at));
-    const ecart = (v) => (Math.abs(v) < 0.005 ? "" : ` <span class="ecart ${v < 0 ? "neg" : "pos"}">${v > 0 ? "+" : ""}${euros(v)}</span>`);
-    $("remises-list").innerHTML = items.length ? `<table class="bilan-table remises-table"><thead><tr>
-        <th>Date</th><th>Secteur</th><th>Remis par</th><th>Reçu par</th><th>Espèces</th><th>Chèques</th><th>Reçu</th><th></th></tr></thead><tbody>
-      ${items.map((r) => `<tr data-id="${r.id}">
-        <td>${new Date(r.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</td>
-        <td>${tag(r.sector_id)}</td>
-        <td>${escapeHtml(r.remis_par)}</td>
-        <td>${escapeHtml(r.recu_par)}${r.note ? `<small>${escapeHtml(r.note)}</small>` : ""}</td>
-        <td>${euros(r.especes)}${ecart(r.ecart_especes)}</td>
-        <td>${euros(r.cheques)} <small>${r.nb_cheques} chèque${r.nb_cheques > 1 ? "s" : ""}</small>${ecart(r.ecart_cheques)}</td>
-        <td>${r.confirme_le ? `<span class="confirmed">✓ ${new Date(r.confirme_le).toLocaleDateString("fr-FR")}</span>` : `<button type="button" class="btn small primary" data-act="confirm">Confirmer</button>`}</td>
-        <td><button type="button" class="icon-btn danger" data-act="delete" title="Annuler cette remise (elle reste visible dans le dossier comptable)" aria-label="Annuler cette remise">✕</button></td>
-      </tr>`).join("")}</tbody></table>`
-      : `<p class="hint">Aucune remise pour l'instant.</p>`;
-  }
-
-  $("remises-list").addEventListener("click", async (e) => {
-    const btn = e.target.closest("[data-act]");
-    if (!btn) return;
-    const id = btn.closest("tr").dataset.id;
-    try {
-      if (btn.dataset.act === "confirm") {
-        await api(`/api/admin/remises/${id}/confirmer`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirme: true }) });
-      } else {
-        if (!confirm("Annuler cette remise (saisie par erreur) ? Elle ne comptera plus mais restera visible dans le dossier comptable.")) return;
-        await api(`/api/admin/remises/${id}`, { method: "DELETE" });
-      }
-      flashSaved();
-      await render();
-    } catch (err) {
-      showToast(err.message, true);
-    }
-  });
-
   // ---- sauvegardes ----
   function renderBackups(info) {
     const list = info.sauvegardes;
@@ -356,16 +275,16 @@
 
   async function render() {
     const none = Promise.resolve(null);
+    const reglages = !$("reglages-view").hidden;
     const [settings, bilan, backups, sig] = await Promise.all([api("/api/admin/settings"),
-      can("suivi", "dons") ? api("/api/admin/bilan") : none,
-      can("reglages") ? api("/api/admin/sauvegardes") : none,
-      can("suivi") ? api("/api/admin/signalements") : none]);
+      !reglages && can("suivi", "dons") ? api("/api/admin/bilan") : none,
+      reglages && can("reglages") ? api("/api/admin/sauvegardes") : none,
+      !reglages && can("suivi") ? api("/api/admin/signalements") : none]);
     applySettings(settings);
     if (backups) renderBackups(backups);
     if (!bilan) return;
     renderLiveMap(bilan.secteurs);
     if (sig) renderSignalements(sig.signalements);
-    renderRemises(bilan.secteurs);
     const t = bilan.totaux;
     const maisons = bilan.secteurs.reduce((n, s) => n + s.adresses, 0);
     const faites = bilan.secteurs.reduce((n, s) => n + s.counts.fait, 0);
@@ -446,6 +365,7 @@
   // ---- export ----
   $("bilan-export").addEventListener("click", async () => {
     try {
+      if (!codes.size) await loadCodes(); // codes des secteurs, si l'onglet Suivi n'a pas encore été ouvert
       const { annee, dons } = await api("/api/admin/dons");
       // guillemets doublés, et pas de formule Excel cachée dans un nom ou une note (=, +, -, @)
       const cell = (v) => `"${String(v ?? "").replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`;
@@ -480,13 +400,19 @@
       if (opts.onUnauthorized) onUnauthorized = opts.onUnauthorized;
       if (opts.perms) perms = opts.perms;
       const show = (sel, ok) => document.querySelectorAll(sel).forEach((el) => { el.hidden = !ok; });
-      show("#bilan-view .bilan-settings", can("reglages"));
       show("#bilan-view .bilan-main", can("suivi", "dons"));
       show("#sig-section", can("suivi"));
-      show("#bilan-export, #bilan-print, #bilan-fiscal, #bilan-view .caisse-section, #bilan-attente", can("dons"));
-      if (can("dons")) loadAnnexes().catch(() => {});
+      show("#bilan-print, #bilan-attente", can("dons"));
       await loadCodes();
       await render();
     },
+    /** Onglet Réglages : mêmes réglages, sans le suivi. */
+    async openReglages(opts = {}) {
+      if (opts.onUnauthorized) onUnauthorized = opts.onUnauthorized;
+      if (opts.perms) perms = opts.perms;
+      await render();
+    },
+    /** Appelé par la trésorerie quand un don hors tournée ou une remise change les totaux. */
+    refresh: () => (!$("bilan-view").hidden ? render() : Promise.resolve()),
   };
 })();

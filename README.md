@@ -60,7 +60,7 @@ sur Courzieu et Brussieu (69690).
     l'admin la passe dans la tournée d'un clic depuis les signalements.
     Une entreprise retirée retourne d'elle-même dans le secteur dessiné où elle
     se trouve ; statut, note et dons suivent l'adresse dans les deux sens.
-  - **Pourcentage d'avancement** (onglet « Suivi & dons », Réglages) : au choix,
+  - **Pourcentage d'avancement** (onglet « Réglages ») : au choix,
     maisons *passées* (faites + refus + absents à repasser, par défaut),
     *terminées* (faites + refus : un absent à repasser reste à faire) ou
     *faites* seulement. S'applique à l'appli des équipes, à l'aperçu du
@@ -80,7 +80,7 @@ sur Courzieu et Brussieu (69690).
     Préférez modifier le tracé plutôt que supprimer un secteur : la suppression
     retire son équipe.
   - **Suivi des maisons et dons** : désactivés par défaut (le site sert
-    uniquement de plan) ; voir « Suivi & dons » plus bas.
+    uniquement de plan) ; voir « Suivi, trésorerie et réglages » plus bas.
   - **Année de la tournée** : affichée dans le titre du site et sur les plans
     (« Tournée des calendriers 2027 »). Par défaut, l'année qui suit à partir
     de juillet ; à changer dans « Page publique » si besoin.
@@ -88,7 +88,10 @@ sur Courzieu et Brussieu (69690).
   apparaît dans l'en-tête, sur la connexion admin, sur les plans imprimés et
   comme icône de l'application. Pour le remplacer, changer
   `frontend/img/logo-courzieu.png` (et les icônes de `frontend/icons/`).
-- **Suivi & dons (admin, onglet « Suivi & dons »)** — tout est optionnel :
+- **Suivi, trésorerie et réglages (admin)** — tout est optionnel. Trois onglets :
+  **Suivi** (carte en direct, avancement, signalements, tableau par secteur),
+  **Trésorerie** (l'argent du terrain à la banque, voir plus bas) et **Réglages**
+  (suivi, dons, reçus, SumUp, sauvegardes, RGPD, mentions légales) :
   - **Accès protégé** : chaque personne de l'onglet Équipes a un **code
     personnel** (bouton 🔑 : code, lien à envoyer par WhatsApp ou SMS, « changer
     le code » pour couper un accès). Sur son téléphone, elle ouvre le lien
@@ -131,14 +134,25 @@ sur Courzieu et Brussieu (69690).
   - **Bilan** : maisons faites, dons et totaux (espèces / chèques / carte) par
     secteur et au total, export de tous les dons (Excel). Les dons sont classés
     par année de tournée.
-  - **📮 Dons hors tournée** (« Suivi & dons », droit *Dons et caisse*) : don reçu
+  - **💶 Trésorerie** (onglet « Trésorerie », droit *Dons et caisse*) : où est
+    l'argent en un coup d'œil — encaissé, **encore chez les équipes**, **chez le
+    trésorier (à déposer)**, **déposé en banque**, et la carte versée par SumUp.
+    Les remises déclarées par les équipes sont **à confirmer** d'un clic (elles ne
+    comptent dans la caisse du trésorier qu'une fois confirmées). **Déposer en
+    banque** au fur et à mesure : date, espèces, chèques (nombre), bordereau ;
+    « Tout ce qui est en caisse » pré-remplit le dépôt, et un dépôt plus gros que
+    la caisse demande confirmation. Liste des dépôts avec le total, annulation
+    d'un dépôt saisi par erreur (il reste visible, barré), et **mouvements de la
+    caisse** (remises reçues, dons hors tournée, dépôts) avec ce qu'il restait en
+    caisse après chacun.
+  - **📮 Dons hors tournée** (onglet « Trésorerie », droit *Dons et caisse*) : don reçu
     après la tournée sans savoir où habite la personne, enveloppe déposée dans la
     boîte aux lettres de la caserne… Montant, moyen (n° de chèque), origine et
     précisions. Il entre au registre (numéroté) et dans tous les totaux (suivi,
     bilan de l'année, dossier comptable) ; l'argent étant déjà chez le trésorier,
     il compte comme « remis » dans la chaîne espèces / chèques. Une erreur se
     corrige par une annulation avec motif.
-  - **🧾 Dossier comptable** (`/fiscal.html`, bouton dans « Suivi & dons », droit
+  - **🧾 Dossier comptable** (`/fiscal.html`, bouton dans « Trésorerie », droit
     *Dons et caisse*) — de quoi répondre à un contrôle :
     - **registre des dons inaltérable** : chaque don reçoit un **numéro d'ordre**
       par année (sans trou ni doublon), horodaté, avec le secteur, l'adresse, le
@@ -229,7 +243,7 @@ sur Courzieu et Brussieu (69690).
   - **Signaler un problème d'adresse** : depuis la fiche (« maison vide,
     démolie ou pas une habitation », « numéro ou rue faux », autre), ou
     **« + 🏠 » sur la carte** pour placer une maison qui manque dans la liste.
-    L'admin les retrouve dans « Suivi & dons » → *Signalements du terrain*
+    L'admin les retrouve dans « Suivi » → *Signalements du terrain*
     (et sur la carte en direct) : **« Ajouter la maison »** (elle entre dans
     le secteur, avec son hameau) ou **« Exclure l'adresse »** corrigent
     aussitôt les secteurs et les comptes. Pour une **adresse fausse**,
@@ -264,7 +278,7 @@ sur Courzieu et Brussieu (69690).
     d'oiseau : un conseil, pas un GPS), la liste et la tournée « maison
     suivante » suivent cet ordre et la carte affiche les numéros en zoomant.
     Le plan imprimé a la même option (« Ordre de passage conseillé »).
-  - **Reçu de paiement** (réglage « Reçus de paiement » dans Suivi & dons) :
+  - **Reçu de paiement** (réglage « Reçus de paiement » dans l'onglet Réglages) :
     après un don, « 🧾 Reçu » affiche un **QR code** que l'habitant scanne avec
     son téléphone, ou un lien à envoyer par SMS / partage. Le reçu (montant,
     moyen, date et heure, n°, prénom du collecteur, association) ne contient ni
@@ -457,8 +471,8 @@ secteur.
 
 - **Mentions légales et confidentialité** (`/mentions`, lien en bas du plan
   public, de l'espace équipe et des connexions) : éditeur, directeur(rice) de la
-  publication, contact et hébergeur se renseignent dans l'admin (*Suivi & dons
-  → Réglages → Mentions légales*). La page explique quelles données sont
+  publication, contact et hébergeur se renseignent dans l'admin (onglet *Réglages
+  → Mentions légales*). La page explique quelles données sont
   gardées, pourquoi, combien de temps, et comment exercer ses droits. Le site
   n'a ni pistage ni cookie de mesure d'audience : pas de bandeau cookies.
 - **Durées de conservation** (*Réglages → Données personnelles*) : chaque jour,
@@ -484,7 +498,7 @@ secteur.
 Tout l'état du site se trouve dans `./data/db/status.db` (secteurs, équipes, réglages, suivi, dons).
 
 Le site en fait **une sauvegarde automatique par jour** dans `./data/db/sauvegardes/`
-(30 gardées). Depuis l'admin (onglet « Suivi & dons ») : « Sauvegarder maintenant » et
+(30 gardées). Depuis l'admin (onglet « Réglages ») : « Sauvegarder maintenant » et
 téléchargement des dernières sauvegardes. Pensez à en garder une copie ailleurs que sur le
 serveur (clé USB, cloud). Pour restaurer : arrêter le site, remplacer `status.db` par la
 sauvegarde voulue (renommée `status.db`), relancer.

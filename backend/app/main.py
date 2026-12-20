@@ -2083,6 +2083,51 @@ def admin_fiscal(annee: int | None = None):
     return _fiscal(annee or _annee())
 
 
+@app.get("/api/admin/tresorerie", dependencies=[Depends(auth.require("dons"))])
+def admin_treasury(annee: int | None = None):
+    """Onglet Trésorerie : où est l'argent (équipes, trésorier, banque), ce qui reste à confirmer et à déposer,
+    et les mouvements de la caisse du trésorier dans l'ordre, avec ce qu'il y avait en caisse après chacun."""
+    annee = annee or _annee()
+    f = _fiscal(annee)
+    c = f["chaine"]
+    diff = lambda a, b: {k: round(a[k] - b[k], 2) for k in ("especes", "cheques", "nb_cheques")}  # noqa: E731
+    remises = [r for r in f["remises"] if not r["annule_le"]]
+    depots = [d for d in f["depots"] if not d["annule_le"]]
+    annexes = [d for d in db.list_dons(annee) if d["sector_id"] == ANNEXE and d["mode"] in ("especes", "cheque")]
+    mouv = []
+    for r in remises:
+        if r["confirme_le"]:
+            # daté du jour où l'équipe a remis l'argent (la confirmation peut venir plus tard)
+            mouv.append({"jour": _local(r["created_at"]).date().isoformat(), "ordre": 0, "at": r["created_at"], "type": "remise",
+                         "libelle": f"Remise reçue · {r['secteur'] or 'secteur'}", "detail": f"de {r['remis_par']}" if r["remis_par"] else "",
+                         "especes": r["especes"], "cheques": r["cheques"], "nb_cheques": r["nb_cheques"]})
+    for d in annexes:
+        esp = d["mode"] == "especes"
+        mouv.append({"jour": _local(d["created_at"]).date().isoformat(), "ordre": 0, "at": d["created_at"], "type": "annexe",
+                     "libelle": f"Don hors tournée n° {d['numero']}", "detail": ORIGINES.get(d["origine"], ""),
+                     "especes": d["montant_cents"] / 100 if esp else 0, "cheques": 0 if esp else d["montant_cents"] / 100,
+                     "nb_cheques": 0 if esp else 1})
+    for d in depots:
+        mouv.append({"jour": d["date_depot"], "ordre": 1, "at": d["created_at"], "type": "depot", "id": d["id"],
+                     "libelle": "Dépôt en banque", "detail": f"bordereau {d['reference']}" if d["reference"] else "",
+                     "especes": -d["especes"], "cheques": -d["cheques"], "nb_cheques": -d["nb_cheques"]})
+    mouv.sort(key=lambda m: (m["jour"], m["ordre"], m["at"]))
+    solde = {"especes": 0.0, "cheques": 0.0, "nb_cheques": 0}
+    for m in mouv:
+        for k in solde:
+            solde[k] = round(solde[k] + m[k], 2)
+        m["solde"] = dict(solde)
+    a_confirmer = [r for r in remises if not r["confirme_le"]]
+    return {
+        "annee": annee, "annees": f["annees"], "cloture": f["cloture"], "synthese": f["synthese"],
+        "chaine": c,
+        "a_confirmer": {"nb": len(a_confirmer), **diff(c["remis"], c["remis_confirme"])},
+        "a_deposer": diff(c["remis_confirme"], c["depose"]),
+        "remises": f["remises"], "depots": f["depots"], "mouvements": list(reversed(mouv)),
+        "dernier_depot": max((d["date_depot"] for d in depots), default=None),
+    }
+
+
 def _download(content: bytes, filename: str, media: str = "text/csv; charset=utf-8") -> Response:
     return Response(content, media_type=media, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 

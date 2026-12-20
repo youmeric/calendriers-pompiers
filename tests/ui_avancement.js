@@ -33,12 +33,19 @@ function check(c, m) { console.log(`${c ? "OK  " : "FAIL"} ${m}`); if (!c) proce
   const wantAll = { passees: Math.round((6 / tot) * 100), terminees: Math.round((4 / tot) * 100), faites: Math.round((3 / tot) * 100) };
   console.log("attendu", want, "sur", n, "· commune", wantAll, "sur", tot);
 
-  await a.click('.admin-tab[data-tab="bilan"]'); await a.waitForTimeout(1200);
-  check(await a.isVisible("#avancement-select") && await a.inputValue("#avancement-select") === "passees", "admin : réglage visible, « passées » par défaut");
+  const reglage = async (v) => {
+    await a.click('.admin-tab[data-tab="reglages"]'); await a.waitForTimeout(600);
+    if (v) { await a.selectOption("#avancement-select", v); await a.waitForTimeout(900); }
+    await a.click('.admin-tab[data-tab="bilan"]'); await a.waitForTimeout(1200);
+  };
+  await a.click('.admin-tab[data-tab="reglages"]'); await a.waitForTimeout(800);
+  check(await a.isVisible("#avancement-select") && await a.inputValue("#avancement-select") === "passees", "admin : réglage visible dans l'onglet Réglages, « passées » par défaut");
+  check(!(await a.isVisible("#live-map")), "les réglages sont séparés du suivi");
+  await reglage(null);
   const card = async () => a.textContent("#bilan-cards .bilan-card");
   check((await card()).includes(`${wantAll.passees} %`) && (await card()).includes(`6 passées / ${tot}`), `admin : avancement ${want.passees} % (absents comptés)`);
   await a.screenshot({ path: `${SP}/av-admin-passees.png` });
-  await a.selectOption("#avancement-select", "terminees"); await a.waitForTimeout(1200);
+  await reglage("terminees");
   check((await card()).includes(`${wantAll.terminees} %`) && (await card()).includes(`4 terminées / ${tot}`), `admin : « terminées » ${want.terminees} % (absents à repasser non comptés)`);
   check((await a.textContent(".live-label")).includes(`${want.terminees} %`), `carte en direct : C1 à ${want.terminees} %`);
   check((await a.textContent(".live-label .prov-text")).includes(`${want.passees} %`), `carte en direct : provisoire ${want.passees} % en transparence`);
@@ -46,7 +53,7 @@ function check(c, m) { console.log(`${c ? "OK  " : "FAIL"} ${m}`); if (!c) proce
   check((await a.textContent("#bilan-body tr")).includes(`(${want.passees} % provisoire)`) && await a.locator("#bilan-body tr .bilan-progress span.prov").count() === 1, "tableau : barre provisoire transparente");
   await a.screenshot({ path: `${SP}/av-admin-terminees.png` });
   check((await a.textContent("#bilan-body tr")).includes(`${want.terminees} %`) && (await a.textContent(".bilan-total-row")).includes(`${wantAll.terminees} % · 4 terminées / ${tot}`), "tableau : par secteur et total");
-  await a.selectOption("#avancement-select", "faites"); await a.waitForTimeout(1200);
+  await reglage("faites");
   check((await card()).includes(`${wantAll.faites} %`) && (await card()).includes(`3 faites / ${tot}`), `admin : « faites seulement » ${want.faites} %`);
   await a.screenshot({ path: `${SP}/av-admin-faites.png` });
   await a.reload(); await a.waitForTimeout(2500);
