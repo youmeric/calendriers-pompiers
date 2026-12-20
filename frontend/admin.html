@@ -52,7 +52,13 @@
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /><circle cx="17" cy="9" r="2.6" /><path d="M16.5 14.6c2.6.2 4.4 1.8 5 4.4" /></svg>Équipes
     </a>
     <a href="#bilan" class="admin-tab" data-tab="bilan">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>Suivi &amp; dons
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>Suivi
+    </a>
+    <a href="#tresorerie" class="admin-tab" data-tab="tresorerie">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M16 15h2" /></svg>Trésorerie
+    </a>
+    <a href="#reglages" class="admin-tab" data-tab="reglages">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg>Réglages
     </a>
     <a href="#comptes" class="admin-tab" data-tab="comptes">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 018 0v3" /></svg>Comptes &amp; journal
@@ -130,7 +136,7 @@
           <input type="number" id="annee-input" min="2000" max="2100" step="1" inputmode="numeric" />
         </label>
         <p class="hint">Affichée dans le titre du site et sur les plans (« Tournée des calendriers 2027 »).</p>
-        <p class="hint">Le suivi des maisons et les dons se règlent dans l'onglet <a href="#bilan">Suivi &amp; dons</a>.</p>
+        <p class="hint">Le suivi des maisons et les dons se règlent dans l'onglet <a href="#reglages">Réglages</a>.</p>
       </section>
 
       <details class="tools" id="ent-block">
@@ -228,13 +234,52 @@
   <main id="bilan-view" class="teams bilan" hidden>
     <header class="teams-head">
       <div>
-        <h2 id="bilan-title">Suivi &amp; dons</h2>
+        <h2 id="bilan-title">Suivi de la tournée</h2>
         <p class="hint">Les équipes se connectent sur leur téléphone avec leur code personnel (onglet Équipes, bouton 🔑). Elles ne voient que leurs secteurs.</p>
       </div>
       <div class="teams-actions">
         <span id="bilan-saved" class="saved-badge" hidden>Enregistré ✓</span>
         <button id="bilan-refresh" class="btn" type="button">Actualiser</button>
         <a id="bilan-print" class="btn" href="/bilan.html" target="_blank" rel="noopener">🖨 Bilan de l'année</a>
+      </div>
+    </header>
+
+    <div class="bilan-grid suivi-grid">
+      <section class="bilan-main">
+        <div class="live-map-card">
+          <div class="live-map-head">
+            <h3 class="panel-title">Avancement en direct</h3>
+            <span id="live-updated" class="hint"></span>
+          </div>
+          <div id="live-map" class="live-map" aria-label="Carte de l'avancement des secteurs"></div>
+          <div class="live-legend"><span><i style="background:#cbd5e1"></i>pas commencé</span><span><i style="background:#f59e0b"></i>en cours</span><span><i style="background:#16a34a"></i>terminé</span></div>
+        </div>
+        <div id="bilan-cards" class="bilan-cards"></div>
+        <div id="bilan-attente"></div>
+        <section id="sig-section" class="sig-section">
+          <h3 class="panel-title">Signalements du terrain <span id="sig-count" class="count-badge" hidden></span></h3>
+          <p class="hint">Maisons manquantes, vides ou démolies, adresses fausses vues par les équipes. Une maison ajoutée ou exclue ici corrige aussitôt les secteurs et les comptes. 📍 la montre sur la carte ci-dessus.</p>
+          <div id="sig-list"></div>
+        </section>
+        <div class="bilan-table-wrap">
+          <table class="bilan-table">
+            <thead><tr><th>Secteur</th><th>Maisons</th><th>Dons</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Total</th><th>À remettre</th></tr></thead>
+            <tbody id="bilan-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <main id="treso-view" class="teams treso" hidden>
+    <header class="teams-head">
+      <div>
+        <h2>Trésorerie <span id="treso-annee" class="hint"></span></h2>
+        <p class="hint">L'argent de la tournée, du terrain jusqu'à la banque : ce que les équipes ont encore, ce que vous avez reçu, ce qui est déposé.</p>
+      </div>
+      <div class="teams-actions">
+        <span id="treso-saved" class="saved-badge" hidden>Enregistré ✓</span>
+        <button id="treso-refresh" class="btn" type="button">Actualiser</button>
         <a id="bilan-fiscal" class="btn" href="/fiscal.html" target="_blank" rel="noopener">🧾 Dossier comptable</a>
         <button id="bilan-export" class="btn" type="button">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5" /><path d="M5 21h14" /></svg>Exporter les dons (Excel)
@@ -242,7 +287,79 @@
       </div>
     </header>
 
-    <div class="bilan-grid">
+    <section id="treso-flow" class="treso-flow" aria-label="Où est l'argent"></section>
+    <div id="treso-alertes"></div>
+
+    <div class="treso-grid">
+      <section class="caisse-section">
+        <h3 class="panel-title">À confirmer <span id="treso-confirm-count" class="count-badge" hidden></span></h3>
+        <p class="hint">Les responsables de secteur déclarent dans leur appli l'argent qu'ils vous remettent. Vérifiez et confirmez : c'est seulement après que l'argent compte dans votre caisse.</p>
+        <div id="treso-confirm"></div>
+      </section>
+
+      <section class="caisse-section treso-deposit">
+        <h3 class="panel-title">Déposer en banque</h3>
+        <p class="hint" id="treso-dispo"></p>
+        <form id="treso-depot" class="annexe-form treso-form">
+          <label class="field">Date du dépôt<input id="tr-d-date" type="date" required /></label>
+          <label class="field">Espèces (€)<input id="tr-d-esp" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+          <label class="field">Chèques (€)<input id="tr-d-chq" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+          <label class="field">Nombre de chèques<input id="tr-d-nb" type="number" min="0" step="1" placeholder="0" /></label>
+          <label class="field">N° de bordereau (facultatif)<input id="tr-d-ref" maxlength="80" autocomplete="off" /></label>
+          <label class="field">Remarque (facultatif)<input id="tr-d-note" maxlength="300" autocomplete="off" /></label>
+          <div class="treso-form-actions">
+            <button type="button" id="tr-d-tout" class="btn">Tout ce qui est en caisse</button>
+            <button type="submit" class="btn primary">Enregistrer le dépôt</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <section class="caisse-section">
+      <h3 class="panel-title">Dépôts en banque</h3>
+      <div id="treso-depots"></div>
+    </section>
+
+    <section class="caisse-section">
+      <h3 class="panel-title">Mouvements de votre caisse</h3>
+      <p class="hint">Chaque argent reçu (remise confirmée, don hors tournée) et chaque dépôt, avec ce qu'il vous restait en caisse après. Les paiements par carte vont directement sur le compte SumUp.</p>
+      <div id="treso-mouv"></div>
+    </section>
+
+    <section class="caisse-section annexes-section" id="annexes-section">
+          <h3 class="panel-title">📮 Dons hors tournée</h3>
+          <p class="hint">Don reçu après la tournée sans savoir où habite la personne, enveloppe déposée dans la boîte aux lettres de la caserne… Il compte dans tous les totaux et entre au registre (numéroté) ; l'argent est déjà chez le trésorier, il n'y a pas de remise de caisse.</p>
+          <form id="annexe-form" class="annexe-form">
+            <label class="field">Montant (€)<input id="ax-montant" type="text" inputmode="decimal" required placeholder="10" autocomplete="off" /></label>
+            <label class="field">Moyen<select id="ax-mode"><option value="especes">Espèces</option><option value="cheque">Chèque</option><option value="cb">Carte</option></select></label>
+            <label class="field">Origine<select id="ax-origine">
+              <option value="boite">Boîte aux lettres de la caserne</option>
+              <option value="decale">Reçu après la tournée (adresse inconnue)</option>
+              <option value="caserne">Remis à la caserne</option>
+              <option value="autre">Autre</option>
+            </select></label>
+            <label class="field" id="ax-cheque-box" hidden>N° du chèque<input id="ax-tx" maxlength="64" autocomplete="off" /></label>
+            <label class="field ax-note">Précisions (facultatif)<input id="ax-note" maxlength="200" placeholder="Nom du donateur, date, enveloppe…" /></label>
+            <button type="submit" class="btn primary">Ajouter le don</button>
+          </form>
+          <div id="annexes-list"></div>
+        </section>
+
+    <details class="caisse-section treso-history">
+      <summary class="panel-title">Historique des remises des équipes</summary>
+      <div id="remises-list"></div>
+    </details>
+  </main>
+
+  <main id="reglages-view" class="teams reglages" hidden>
+    <header class="teams-head">
+      <div>
+        <h2>Réglages</h2>
+        <p class="hint">Ce que voient les équipes, les dons, SumUp, les sauvegardes et les données personnelles.</p>
+      </div>
+      <div class="teams-actions"><span id="reglages-saved" class="saved-badge" hidden>Enregistré ✓</span></div>
+    </header>
+    <div class="reglages-grid">
       <section class="settings-card bilan-settings">
         <h3 class="panel-title">Réglages</h3>
         <label class="setting-row">
@@ -346,53 +463,6 @@
           <label class="set-field">Téléphone de contact<input data-setting="contact_tel" /></label>
           <label class="set-field">Hébergeur (nom, adresse)<input data-setting="hebergeur" placeholder="Serveur de l'amicale, … / ou nom de l'hébergeur" /></label>
         </details>
-      </section>
-
-      <section class="bilan-main">
-        <div class="live-map-card">
-          <div class="live-map-head">
-            <h3 class="panel-title">Avancement en direct</h3>
-            <span id="live-updated" class="hint"></span>
-          </div>
-          <div id="live-map" class="live-map" aria-label="Carte de l'avancement des secteurs"></div>
-          <div class="live-legend"><span><i style="background:#cbd5e1"></i>pas commencé</span><span><i style="background:#f59e0b"></i>en cours</span><span><i style="background:#16a34a"></i>terminé</span></div>
-        </div>
-        <div id="bilan-cards" class="bilan-cards"></div>
-        <div id="bilan-attente"></div>
-        <section id="sig-section" class="sig-section">
-          <h3 class="panel-title">Signalements du terrain <span id="sig-count" class="count-badge" hidden></span></h3>
-          <p class="hint">Maisons manquantes, vides ou démolies, adresses fausses vues par les équipes. Une maison ajoutée ou exclue ici corrige aussitôt les secteurs et les comptes. 📍 la montre sur la carte ci-dessus.</p>
-          <div id="sig-list"></div>
-        </section>
-        <div class="bilan-table-wrap">
-          <table class="bilan-table">
-            <thead><tr><th>Secteur</th><th>Maisons</th><th>Dons</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Total</th><th>À remettre</th></tr></thead>
-            <tbody id="bilan-body"></tbody>
-          </table>
-        </div>
-        <section class="caisse-section annexes-section" id="annexes-section">
-          <h3 class="panel-title">📮 Dons hors tournée</h3>
-          <p class="hint">Don reçu après la tournée sans savoir où habite la personne, enveloppe déposée dans la boîte aux lettres de la caserne… Il compte dans tous les totaux et entre au registre (numéroté) ; l'argent est déjà chez le trésorier, il n'y a pas de remise de caisse.</p>
-          <form id="annexe-form" class="annexe-form">
-            <label class="field">Montant (€)<input id="ax-montant" type="text" inputmode="decimal" required placeholder="10" autocomplete="off" /></label>
-            <label class="field">Moyen<select id="ax-mode"><option value="especes">Espèces</option><option value="cheque">Chèque</option><option value="cb">Carte</option></select></label>
-            <label class="field">Origine<select id="ax-origine">
-              <option value="boite">Boîte aux lettres de la caserne</option>
-              <option value="decale">Reçu après la tournée (adresse inconnue)</option>
-              <option value="caserne">Remis à la caserne</option>
-              <option value="autre">Autre</option>
-            </select></label>
-            <label class="field" id="ax-cheque-box" hidden>N° du chèque<input id="ax-tx" maxlength="64" autocomplete="off" /></label>
-            <label class="field ax-note">Précisions (facultatif)<input id="ax-note" maxlength="200" placeholder="Nom du donateur, date, enveloppe…" /></label>
-            <button type="submit" class="btn primary">Ajouter le don</button>
-          </form>
-          <div id="annexes-list"></div>
-        </section>
-        <section class="caisse-section">
-          <h3 class="panel-title">Caisse : remises au trésorier</h3>
-          <p class="hint">Le responsable de chaque secteur déclare dans son appli les espèces et chèques comptés et à qui il les a remis. Confirmez ici quand vous les avez bien reçus.</p>
-          <div id="remises-list"></div>
-        </section>
       </section>
     </div>
   </main>
@@ -599,6 +669,7 @@
   <script src="js/geometry.js?v=__V__"></script>
   <script src="js/equipes.js?v=__V__"></script>
   <script src="js/bilan.js?v=__V__"></script>
+  <script src="js/treso.js?v=__V__"></script>
   <script src="js/comptes.js?v=__V__"></script>
   <script src="js/demarrage.js?v=__V__"></script>
   <script src="js/admin.js?v=__V__"></script>

@@ -92,6 +92,8 @@
     els.editorView.hidden = true;
     $("teams-view").hidden = true;
     $("bilan-view").hidden = true;
+    $("treso-view").hidden = true;
+    $("reglages-view").hidden = true;
     $("comptes-view").hidden = true;
     $("admin-tabs").hidden = true;
     $("btn-me").hidden = true;
@@ -103,12 +105,13 @@
   // compte connecté et ses droits (rôle) : les onglets suivent
   let me = null;
   const can = (...perms) => !!me && perms.some((p) => me.permissions.includes(p));
-  const TAB_PERMS = { secteurs: ["secteurs"], equipes: ["equipes"], bilan: ["suivi", "dons", "reglages"], comptes: ["comptes", "journal"] };
+  const TAB_PERMS = { secteurs: ["secteurs"], equipes: ["equipes"], bilan: ["suivi", "dons"], tresorerie: ["dons"], reglages: ["reglages"],
+    comptes: ["comptes", "journal"] };
   const allowedTabs = () => Object.keys(TAB_PERMS).filter((t) => can(...TAB_PERMS[t]));
 
-  /** Onglet affiché : « secteurs » (carte d'édition), « equipes », « bilan » ou « comptes ». */
+  /** Onglet affiché : « secteurs » (carte d'édition), « equipes », « bilan » (suivi), « tresorerie », « reglages » ou « comptes ». */
   function currentTab() {
-    const asked = { "#equipes": "equipes", "#bilan": "bilan", "#comptes": "comptes" }[location.hash] || "secteurs";
+    const asked = { "#equipes": "equipes", "#bilan": "bilan", "#tresorerie": "tresorerie", "#reglages": "reglages", "#comptes": "comptes" }[location.hash] || "secteurs";
     const ok = allowedTabs();
     return ok.includes(asked) ? asked : ok[0] || "secteurs";
   }
@@ -124,6 +127,8 @@
     els.editorView.hidden = tab !== "secteurs";
     $("teams-view").hidden = tab !== "equipes";
     $("bilan-view").hidden = tab !== "bilan";
+    $("treso-view").hidden = tab !== "tresorerie";
+    $("reglages-view").hidden = tab !== "reglages";
     $("comptes-view").hidden = tab !== "comptes";
     els.select.hidden = tab !== "secteurs";
     els.logout.hidden = false;
@@ -133,12 +138,11 @@
         onUnauthorized: () => { showToast("Session expirée : reconnectez-vous.", true); showLogin(); },
       }).catch((err) => { if (err.status !== 401) showToast(`Erreur de chargement : ${err.message}`, true); });
     }
-    if (tab === "bilan") {
-      window.Bilan.open({
-        perms: me.permissions,
-        onUnauthorized: () => { showToast("Session expirée : reconnectez-vous.", true); showLogin(); },
-      }).catch((err) => { if (err.status !== 401) showToast(`Erreur de chargement : ${err.message}`, true); });
-    }
+    const expired = () => { showToast("Session expirée : reconnectez-vous.", true); showLogin(); };
+    const failed = (err) => { if (err.status !== 401) showToast(`Erreur de chargement : ${err.message}`, true); };
+    if (tab === "bilan") window.Bilan.open({ perms: me.permissions, onUnauthorized: expired }).catch(failed);
+    if (tab === "reglages") window.Bilan.openReglages({ perms: me.permissions, onUnauthorized: expired }).catch(failed);
+    if (tab === "tresorerie") window.Treso.open({ onUnauthorized: expired }).catch(failed);
     if (tab === "equipes") {
       if (isDirty()) showToast("Des secteurs ne sont pas enregistrés : l'onglet Équipes montre la dernière version enregistrée.");
       window.Equipes.open({

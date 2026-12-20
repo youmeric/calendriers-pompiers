@@ -3390,3 +3390,37 @@ body.admin.plateforme .pf-journal { overflow-x: auto; }
 .pf-offre .pf-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .pf-offre .pf-row > .pf-field { flex: 1 1 90px; }
 .pf-offre-vedette { align-self: flex-end; margin-bottom: 10px; }
+/* ---- Onglet Trésorerie : l'argent du terrain à la banque ---- */
+.treso { display: flex; flex-direction: column; gap: 14px; }
+.treso-flow { display: grid; grid-template-columns: 1fr; gap: 8px; align-items: stretch; margin-top: 6px; }
+@media (min-width: 900px) { .treso-flow { grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; } }
+.treso-step { padding: 14px 16px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 3px; }
+.treso-step > span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.treso-step strong { font-size: 24px; font-weight: 800; }
+.treso-step small { font-size: 12px; color: var(--muted); }
+.treso-step.warn { border-color: #fde68a; background: #fffbeb; }
+.treso-step.main { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.treso-step.ok { border-color: #bbf7d0; background: linear-gradient(135deg, #f0fdf4, #fff); }
+.treso-step.ok strong { color: #166534; }
+.treso-step .treso-wait { color: #92400e; font-weight: 600; }
+.treso-arrow { align-self: center; justify-self: center; font-size: 20px; color: var(--muted); }
+@media (max-width: 899px) { .treso-arrow { transform: rotate(90deg); line-height: 1; } }
+.treso-carte { grid-column: 1 / -1; margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.treso-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 1100px) { .treso-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; } }
+.treso-form .field { flex: 1 1 140px; }
+.treso-form-actions { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; justify-content: flex-end; }
+.empty-ok { margin: 8px 0 2px; color: var(--fait); font-weight: 600; font-size: 14px; }
+.bilan-table tr.cancelled td { color: var(--muted); text-decoration: line-through; }
+.bilan-table tr.cancelled td:last-child, .bilan-table tr.cancelled td small { text-decoration: none; }
+.depots-table td, .mouv-table td { white-space: nowrap; }
+.mv-in { color: var(--fait); font-weight: 700; }
+.mv-out { color: #1d4ed8; font-weight: 700; }
+.mouv-table tr.mv-depot td:first-child { font-weight: 700; }
+.treso-history summary { cursor: pointer; }
+.treso-history[open] summary { margin-bottom: 8px; }
+
+/* ---- Onglets Suivi et Réglages ---- */
+.suivi-grid { grid-template-columns: 1fr !important; }
+.reglages-grid { max-width: 860px; margin-top: 10px; }
+.reglages-grid .settings-card { margin: 0; }

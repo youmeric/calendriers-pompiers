@@ -63,7 +63,7 @@ __PLATEFORME__
     const $ = (id) => document.getElementById(id);
     const m = await fetchJSON("/api/public/mentions");
     const a = m.association;
-    const missing = "<i>à compléter par l'administrateur (onglet Suivi &amp; dons → Mentions légales)</i>";
+    const missing = "<i>à compléter par l'administrateur (onglet Réglages → Mentions légales)</i>";
     $("ml-asso").innerHTML = a.nom ? `<b>${escapeHtml(a.nom)}</b>${a.adresse ? `<br>${escapeHtml(a.adresse)}` : ""}${a.siret ? `<br>N° RNA / SIRET : ${escapeHtml(a.siret)}` : ""}` : missing;
     $("ml-pub").innerHTML = `Directeur(rice) de la publication : ${m.editeur ? escapeHtml(m.editeur) : missing}`;
     $("ml-contact").innerHTML = `Contact : ${[m.contact_email && `<a href="mailto:${escapeHtml(m.contact_email)}">${escapeHtml(m.contact_email)}</a>`, m.contact_tel && escapeHtml(m.contact_tel)].filter(Boolean).join(" · ") || missing}`;

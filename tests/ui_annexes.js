@@ -16,8 +16,8 @@ function check(c, m) { console.log(`${c ? "OK  " : "FAIL"} ${m}`); if (!c) proce
   const autos = (await (await req.get(`${B}/api/admin/communes/courzieu`)).json()).auto_sectors;
   await req.put(`${B}/api/admin/communes/courzieu/sectors`, { data: { sectors: autos } });
   await req.put(`${B}/api/admin/settings`, { data: { suivi_adresses: true, dons_actifs: true } });
-  await a.click('.admin-tab[data-tab="bilan"]'); await a.waitForTimeout(1200);
-  check(await a.isVisible("#annexes-section") && (await a.textContent("#annexes-list")).includes("Aucun don hors tournée"), "Suivi & dons : rubrique « Dons hors tournée »");
+  await a.click('.admin-tab[data-tab="tresorerie"]'); await a.waitForTimeout(1200);
+  check(await a.isVisible("#annexes-section") && (await a.textContent("#annexes-list")).includes("Aucun don hors tournée"), "Trésorerie : rubrique « Dons hors tournée »");
   await a.fill("#ax-montant", "20"); await a.selectOption("#ax-origine", "boite"); await a.fill("#ax-note", "enveloppe sans nom");
   await a.click('#annexe-form button[type="submit"]'); await a.waitForTimeout(900);
   await a.fill("#ax-montant", "15,50"); await a.selectOption("#ax-mode", "cheque");
@@ -26,11 +26,15 @@ function check(c, m) { console.log(`${c ? "OK  " : "FAIL"} ${m}`); if (!c) proce
   await a.click('#annexe-form button[type="submit"]'); await a.waitForTimeout(900);
   const list = await a.textContent("#annexes-list");
   check(list.includes("Boîte aux lettres de la caserne") && list.includes("Reçu après la tournée") && list.includes("35,50 €"), "deux dons hors tournée : 35,50 €");
-  check((await a.textContent("#bilan-cards")).includes("35,50 €"), "total des dons mis à jour");
-  check((await a.textContent("#bilan-body")).includes("Dons hors tournée"), "tableau : ligne « Dons hors tournée »");
+  check((await a.textContent("#treso-flow")).includes("35,50 €") && (await a.textContent("#treso-mouv")).includes("Don hors tournée n° 2"),
+    "trésorerie : déjà dans la caisse du trésorier (mouvements)");
   await a.screenshot({ path: `${SP}/annexes-admin.png`, fullPage: true });
+  await a.click('.admin-tab[data-tab="bilan"]'); await a.waitForTimeout(1200);
+  check((await a.textContent("#bilan-cards")).includes("35,50 €"), "suivi : total des dons mis à jour");
+  check((await a.textContent("#bilan-body")).includes("Dons hors tournée"), "suivi : ligne « Dons hors tournée » dans le tableau");
+  await a.click('.admin-tab[data-tab="tresorerie"]'); await a.waitForTimeout(1200);
   await a.locator('#annexes-list [data-act="annuler"]').first().click(); await a.waitForTimeout(900);
-  check((await a.textContent("#annexes-list")).includes("annulé : doublon") && (await a.textContent("#bilan-cards")).includes("20,00 €"), "annulation avec motif : sorti du total");
+  check((await a.textContent("#annexes-list")).includes("annulé : doublon") && (await a.textContent("#treso-flow")).includes("20,00 €"), "annulation avec motif : sorti du total");
   const f = await (await browser.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
   f.on("pageerror", (e) => errors.push(e.message));
   await f.goto(`${B}/admin`); await f.fill("#password", "secret123"); await f.click("#login-form button"); await f.waitForTimeout(800);
