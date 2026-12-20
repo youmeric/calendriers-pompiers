@@ -60,8 +60,8 @@ function check(c, m) { console.log(`${c ? "OK  " : "FAIL"} ${m}`); if (!c) proce
   check(await c.locator(".sector-edit-card").count() === 4, "éditeur : les secteurs créés apparaissent");
   await c.reload(); await c.waitForTimeout(1500);
   check(!(await c.isVisible("#dm-dialog")) && await c.isVisible("#btn-demarrage"), "guide terminé : ne s'ouvre plus, reste accessible");
-  // identité : nom, couleur, logo
-  await c.click('.admin-tab[data-tab="bilan"]'); await c.waitForTimeout(1200);
+  // identité : nom, couleur, logo (onglet Réglages)
+  await c.click('.admin-tab[data-tab="reglages"]'); await c.waitForTimeout(1200);
   await c.evaluate(() => { document.getElementById("brand-group").open = true; });
   await c.fill('[data-setting="caserne_nom"]', "Centre de secours de Vaugneray"); await c.press('[data-setting="caserne_nom"]', "Tab");
   await c.locator('[data-setting="caserne_couleur"]').fill("#0f766e"); await c.waitForTimeout(400);
