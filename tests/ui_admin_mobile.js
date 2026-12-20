@@ -26,8 +26,12 @@ function check(c, m) { console.log(`${c ? "OK  " : "FAIL"} ${m}`); if (!c) proce
   p.on("pageerror", (e) => errors.push(e.message));
   await p.route(/tile\.openstreetmap\.org|data\.geopf\.fr|fonts\.g/, (r) => r.abort());
   await p.goto(`${B}/admin`); await p.fill("#password", "secret123"); await p.click("#login-form button"); await p.waitForTimeout(1500);
-  const nav = await p.evaluate(() => { const r = document.getElementById("admin-tabs").getBoundingClientRect(); return { bottom: Math.round(r.bottom), h: window.innerHeight, n: document.querySelectorAll(".admin-tab:not([hidden])").length }; });
-  check(nav.bottom === nav.h && nav.n === 6, `onglets : barre fixe en bas de l'écran (${nav.n} onglets)`);
+  const nav = await p.evaluate(() => {
+    const r = document.getElementById("admin-tabs").getBoundingClientRect();
+    const tabs = [...document.querySelectorAll(".admin-tab:not([hidden])")].map((t) => t.getBoundingClientRect());
+    return { bottom: Math.round(r.bottom), h: window.innerHeight, n: tabs.length, inside: tabs.every((t) => t.left >= 0 && t.right <= window.innerWidth + 0.5) };
+  });
+  check(nav.bottom === nav.h && nav.n === 6 && nav.inside, `onglets : barre fixe en bas de l'écran, les ${nav.n} onglets visibles en entier`);
   check(!(await p.isVisible("#btn-logout .tl-label")) && await p.isVisible("#btn-logout .tl-ico") && await p.isVisible("#btn-me .me-avatar"), "en-tête compact : icônes et initiales du compte");
   for (const tab of ["secteurs", "equipes", "bilan", "tresorerie", "reglages", "comptes"]) {
     await p.click(`.admin-tab[data-tab="${tab}"]`); await p.waitForTimeout(1200);

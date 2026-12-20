@@ -3451,16 +3451,16 @@ body.admin.plateforme .pf-journal { overflow-x: auto; }
   body.admin .topbar-actions { gap: 2px; }
 
   /* onglets : barre fixe en bas de l'écran, comme l'appli des équipes */
-  body.admin .admin-tabs {
+  body.admin:not(.terrain) nav.admin-tabs {
     position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 1150;
     height: calc(62px + env(safe-area-inset-bottom)); padding: 4px 4px env(safe-area-inset-bottom);
-    justify-content: space-around; gap: 2px; overflow: visible;
+    justify-content: space-around; gap: 2px; overflow: visible; padding-inline: 4px;
     border-top: 1px solid var(--border); border-bottom: 0; box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.07);
   }
-  body.admin .admin-tab { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px;
-    padding: 6px 2px; border-radius: 12px; font-size: 10.5px; line-height: 1.1; }
-  body.admin .admin-tab .ico { width: 22px; height: 22px; }
-  body.admin .admin-tab .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  body.admin:not(.terrain) nav.admin-tabs .admin-tab { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px;
+    padding: 6px 2px; min-height: 0; border-radius: 12px; font-size: 10.5px; line-height: 1.1; }
+  body.admin:not(.terrain) nav.admin-tabs .admin-tab .ico { width: 22px; height: 22px; }
+  body.admin:not(.terrain) nav.admin-tabs .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   body.admin .tab-long { display: none; }
   body.admin:has(.admin-tabs:not([hidden])) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
   body.admin .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
@@ -3501,7 +3501,7 @@ body.admin.plateforme .pf-journal { overflow-x: auto; }
     background: none; border: 0; box-shadow: none; overflow: visible; max-height: none; border-radius: 0; }
 }
 @media (max-width: 380px) {
-  body.admin .admin-tab { font-size: 9.5px; }
+  body.admin:not(.terrain) nav.admin-tabs .admin-tab { font-size: 9.5px; }
   body.admin .brand-chip { display: none; }
 }
 
