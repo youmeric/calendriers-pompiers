@@ -3424,3 +3424,90 @@ body.admin.plateforme .pf-journal { overflow-x: auto; }
 .suivi-grid { grid-template-columns: 1fr !important; }
 .reglages-grid { max-width: 860px; margin-top: 10px; }
 .reglages-grid .settings-card { margin: 0; }
+
+/* =====================================================================================
+   Admin : ordinateur et téléphone
+   ===================================================================================== */
+.topbar-link { display: inline-flex; align-items: center; gap: 6px; }
+.tl-ico { width: 17px; height: 17px; flex-shrink: 0; }
+.me-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft);
+  color: var(--accent-dark); font-size: 11px; font-weight: 800; letter-spacing: 0.02em; flex-shrink: 0; }
+.admin-tab .tab-label { white-space: nowrap; }
+.admin-tab.active { font-weight: 700; }
+.admin-tab .ico { flex-shrink: 0; }
+
+/* tableaux qui deviennent des fiches : rien ne change sur grand écran */
+@media (max-width: 760px) {
+  /* en-tête compact : icônes, initiales du compte */
+  body.admin .topbar { padding-left: 10px; padding-right: 8px; gap: 6px; }
+  body.admin .brand { gap: 8px; }
+  body.admin .brand-logo { height: 36px; }
+  body.admin .brand-title { font-size: 14px; }
+  body.admin .topbar-sub { font-size: 11px; }
+  body.admin .tl-label { display: none; }
+  body.admin .topbar-link { padding: 8px; min-width: 40px; min-height: 40px; justify-content: center; }
+  body.admin .tl-ico { width: 20px; height: 20px; }
+  body.admin .topbar select { max-width: 32vw; padding: 7px 26px 7px 9px; font-size: 14px; }
+  body.admin .topbar-actions { gap: 2px; }
+
+  /* onglets : barre fixe en bas de l'écran, comme l'appli des équipes */
+  body.admin .admin-tabs {
+    position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 1150;
+    height: calc(62px + env(safe-area-inset-bottom)); padding: 4px 4px env(safe-area-inset-bottom);
+    justify-content: space-around; gap: 2px; overflow: visible;
+    border-top: 1px solid var(--border); border-bottom: 0; box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.07);
+  }
+  body.admin .admin-tab { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px;
+    padding: 6px 2px; border-radius: 12px; font-size: 10.5px; line-height: 1.1; }
+  body.admin .admin-tab .ico { width: 22px; height: 22px; }
+  body.admin .admin-tab .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  body.admin .tab-long { display: none; }
+  body.admin:has(.admin-tabs:not([hidden])) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  body.admin .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+
+  /* champs en 16 px : l'iPhone ne zoome plus à chaque saisie */
+  body.admin input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), body.admin select, body.admin textarea { font-size: 16px; }
+
+  /* pages : marges et boutons d'en-tête rangés */
+  body.admin .teams { padding: 14px 12px 24px; }
+  body.admin .teams-head { align-items: stretch; flex-direction: column; }
+  body.admin .teams-head h2 { font-size: 20px; }
+  body.admin .teams-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  body.admin .teams-actions .btn { justify-content: center; width: 100%; }
+  body.admin .teams-actions .saved-badge { grid-column: 1 / -1; justify-self: start; }
+  body.admin .caisse-section, body.admin .settings-card { padding: 12px; }
+
+  /* éditeur des secteurs : grande carte, panneau en dessous */
+  body.admin #admin-map, body.admin .map-wrap #admin-map { height: 58vh; min-height: 320px; }
+  body.admin #admin-panel { padding: 12px; }
+
+  /* tableaux .stack : une fiche par ligne */
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack thead { display: none; }
+  table.stack tr { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card, #fff); box-shadow: var(--shadow-sm); }
+  table.stack td { padding: 5px 0 !important; border: 0 !important; text-align: right; white-space: normal !important; min-height: 26px; overflow-wrap: anywhere; }
+  table.stack td::before { content: attr(data-label); float: left; margin-right: 12px; max-width: 45%; text-align: left;
+    color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.9; }
+  table.stack td[data-label=""]::before { content: none; }
+  table.stack td[data-label=""] { text-align: left; }
+  table.stack td:first-child { font-size: 15px; font-weight: 700; text-align: left; padding-bottom: 7px !important; margin-bottom: 2px; border-bottom: 1px solid var(--border) !important; }
+  table.stack td:first-child::before { content: none; }
+  table.stack td small.src, table.stack td small.wait { display: inline-block; }
+  table.stack td small { display: block; }
+  table.stack td .btn { margin-top: 2px; }
+  table.stack tr.bilan-total-row { background: var(--surface-2); }
+  table.stack tr.cancelled td { text-decoration: line-through; }
+  .bilan-table-wrap:has(> table.stack), .journal-table-wrap:has(> table.stack) {
+    background: none; border: 0; box-shadow: none; overflow: visible; max-height: none; border-radius: 0; }
+}
+@media (max-width: 380px) {
+  body.admin .admin-tab { font-size: 9.5px; }
+  body.admin .brand-chip { display: none; }
+}
+
+/* grand écran : les réglages sur deux colonnes */
+@media (min-width: 1200px) {
+  .reglages-grid { max-width: 1240px; }
+  .reglages-grid .settings-card { columns: 2; column-gap: 32px; }
+  .reglages-grid .settings-card > * { break-inside: avoid; }
+}

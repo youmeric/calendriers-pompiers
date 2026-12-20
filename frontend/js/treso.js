@@ -77,7 +77,7 @@
       <td>${withActions && !r.annule_le && !data.cloture ? `<button type="button" class="icon-btn danger" data-act="delete" title="Annuler cette remise (saisie par erreur)" aria-label="Annuler cette remise">✕</button>` : ""}</td>
     </tr>`;
   }
-  const remisesTable = (rows, withActions) => `<div class="bilan-table-wrap"><table class="bilan-table remises-table"><thead><tr>
+  const remisesTable = (rows, withActions) => `<div class="bilan-table-wrap"><table class="bilan-table remises-table stack"><thead><tr>
       <th>Déclarée le</th><th>Secteur</th><th>Remise par → à</th><th>Espèces</th><th>Chèques</th><th>Réception</th><th></th></tr></thead>
       <tbody>${rows.map((r) => remiseRow(r, withActions)).join("")}</tbody></table></div>`;
 
@@ -123,7 +123,7 @@
     const rows = [...t.depots].sort((x, y) => (y.date_depot + y.created_at).localeCompare(x.date_depot + x.created_at));
     const ok = rows.filter((d) => !d.annule_le);
     const tot = ok.reduce((s, d) => ({ especes: s.especes + d.especes, cheques: s.cheques + d.cheques, nb: s.nb + d.nb_cheques }), { especes: 0, cheques: 0, nb: 0 });
-    $("treso-depots").innerHTML = rows.length ? `<div class="bilan-table-wrap"><table class="bilan-table depots-table"><thead><tr>
+    $("treso-depots").innerHTML = rows.length ? `<div class="bilan-table-wrap"><table class="bilan-table depots-table stack"><thead><tr>
         <th>Date</th><th>Espèces</th><th>Chèques</th><th>Total</th><th>Bordereau</th><th>Saisi par</th><th></th></tr></thead><tbody>
       ${rows.map((d) => `<tr data-id="${d.id}" class="${d.annule_le ? "cancelled" : ""}"><td><b>${dateFr(d.date_depot)}</b></td>
         <td>${euros(d.especes)}</td><td>${euros(d.cheques)} <small>${nbChq(d.nb_cheques)}</small></td><td><b>${euros(d.especes + d.cheques)}</b></td>
@@ -180,7 +180,7 @@
   const ICON = { remise: "📥", annexe: "📮", depot: "🏦" };
   function renderMouvements(t) {
     const m = t.mouvements;
-    $("treso-mouv").innerHTML = m.length ? `<div class="bilan-table-wrap"><table class="bilan-table mouv-table"><thead><tr>
+    $("treso-mouv").innerHTML = m.length ? `<div class="bilan-table-wrap"><table class="bilan-table mouv-table stack"><thead><tr>
         <th>Date</th><th>Mouvement</th><th>Espèces</th><th>Chèques</th><th>En caisse après</th></tr></thead><tbody>
       ${m.map((x) => `<tr class="mv-${x.type}"><td>${dateFr(x.jour)}</td>
         <td>${ICON[x.type] || ""} ${escapeHtml(x.libelle)}${x.detail ? `<small>${escapeHtml(x.detail)}</small>` : ""}</td>
@@ -196,7 +196,7 @@
     const r = await api("/api/admin/dons-annexes");
     const actifs = r.dons.filter((d) => !d.annule_le);
     $("annexes-list").innerHTML = r.dons.length ? `<p class="hint">${actifs.length} don${actifs.length > 1 ? "s" : ""} hors tournée en ${r.annee} : <b>${euros(r.totaux.total)}</b></p>
-      <div class="bilan-table-wrap"><table class="bilan-table annexes-table"><thead><tr><th>N°</th><th>Date</th><th>Origine</th><th>Montant</th><th>Précisions</th><th>Saisi par</th><th></th></tr></thead><tbody>
+      <div class="bilan-table-wrap"><table class="bilan-table annexes-table stack"><thead><tr><th>N°</th><th>Date</th><th>Origine</th><th>Montant</th><th>Précisions</th><th>Saisi par</th><th></th></tr></thead><tbody>
       ${r.dons.map((d) => `<tr data-id="${d.id}" class="${d.annule_le ? "annule" : ""}"><td>${d.numero}</td>
         <td>${new Date(d.created_at).toLocaleDateString("fr-FR")}</td><td>${escapeHtml(d.origine_label)}</td>
         <td><b>${euros(d.montant)}</b> ${MODE_AX[d.mode]}${d.tx_code ? ` <small>n° ${escapeHtml(d.tx_code)}</small>` : ""}</td>

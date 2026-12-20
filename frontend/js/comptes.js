@@ -248,7 +248,9 @@
     setMe(me) {
       st.me = me;
       const btn = $("btn-me");
-      btn.textContent = `${me.nom} · ${me.role}`;
+      const initiales = me.nom.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
+      btn.innerHTML = `<span class="me-avatar" aria-hidden="true">${escapeHtml(initiales)}</span><span class="tl-label">${escapeHtml(me.nom)} · ${escapeHtml(me.role)}</span>`;
+      btn.setAttribute("aria-label", `Mon compte : ${me.nom} (${me.role})`);
       btn.hidden = false;
       btn.onclick = openMe;
     },

@@ -22,10 +22,12 @@
     </span>
     <div class="topbar-actions">
       <select id="commune-select" aria-label="Choisir la commune" hidden></select>
-      <a class="topbar-link" href="/" target="_blank" rel="noopener">Site public ↗</a>
-      <button id="btn-demarrage" class="topbar-link" type="button" hidden>🚀 Guide de démarrage</button>
+      <a class="topbar-link" href="/" target="_blank" rel="noopener" title="Site public" aria-label="Site public">
+        <svg class="ico tl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9" /><path d="M19 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h5" /></svg><span class="tl-label">Site public</span></a>
+      <button id="btn-demarrage" class="topbar-link" type="button" hidden title="Guide de démarrage" aria-label="Guide de démarrage"><span class="tl-emoji" aria-hidden="true">🚀</span><span class="tl-label">Guide de démarrage</span></button>
       <button id="btn-me" class="topbar-link me-link" type="button" hidden title="Mon compte"></button>
-      <button id="btn-logout" class="topbar-link" type="button" hidden>Déconnexion</button>
+      <button id="btn-logout" class="topbar-link" type="button" hidden title="Déconnexion" aria-label="Déconnexion">
+        <svg class="ico tl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3" /><path d="M10 17l-5-5 5-5M5 12h11" /></svg><span class="tl-label">Déconnexion</span></button>
     </div>
   </header>
 
@@ -46,22 +48,22 @@
 
   <nav id="admin-tabs" class="admin-tabs" hidden aria-label="Rubriques">
     <a href="#secteurs" class="admin-tab" data-tab="secteurs">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z" /><path d="M9 4v14M15 6v14" /></svg>Secteurs
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z" /><path d="M9 4v14M15 6v14" /></svg><span class="tab-label">Secteurs</span>
     </a>
     <a href="#equipes" class="admin-tab" data-tab="equipes">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /><circle cx="17" cy="9" r="2.6" /><path d="M16.5 14.6c2.6.2 4.4 1.8 5 4.4" /></svg>Équipes
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /><circle cx="17" cy="9" r="2.6" /><path d="M16.5 14.6c2.6.2 4.4 1.8 5 4.4" /></svg><span class="tab-label">Équipes</span>
     </a>
     <a href="#bilan" class="admin-tab" data-tab="bilan">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>Suivi
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg><span class="tab-label">Suivi</span>
     </a>
     <a href="#tresorerie" class="admin-tab" data-tab="tresorerie">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M16 15h2" /></svg>Trésorerie
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M16 15h2" /></svg><span class="tab-label">Trésorerie</span>
     </a>
     <a href="#reglages" class="admin-tab" data-tab="reglages">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg>Réglages
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg><span class="tab-label">Réglages</span>
     </a>
     <a href="#comptes" class="admin-tab" data-tab="comptes">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 018 0v3" /></svg>Comptes &amp; journal
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 018 0v3" /></svg><span class="tab-label">Comptes<span class="tab-long"> &amp; journal</span></span>
     </a>
   </nav>
 
@@ -262,7 +264,7 @@
           <div id="sig-list"></div>
         </section>
         <div class="bilan-table-wrap">
-          <table class="bilan-table">
+          <table class="bilan-table stack">
             <thead><tr><th>Secteur</th><th>Maisons</th><th>Dons</th><th>Espèces</th><th>Chèques</th><th>Carte</th><th>Total</th><th>À remettre</th></tr></thead>
             <tbody id="bilan-body"></tbody>
           </table>
@@ -553,7 +555,7 @@
           </select>
           <select id="jr-qui" aria-label="Personne"><option value="">Tout le monde</option></select>
         </div>
-        <div class="journal-table-wrap"><table class="journal-table"><thead><tr><th>Quand</th><th>Qui</th><th>Action</th><th>Sur</th><th>Détail</th></tr></thead><tbody id="jr-body"></tbody></table></div>
+        <div class="journal-table-wrap"><table class="journal-table stack"><thead><tr><th>Quand</th><th>Qui</th><th>Action</th><th>Sur</th><th>Détail</th></tr></thead><tbody id="jr-body"></tbody></table></div>
         <button type="button" class="btn small" id="jr-more" hidden>Voir plus ancien</button>
       </section>
     </div>

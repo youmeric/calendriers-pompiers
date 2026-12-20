@@ -465,3 +465,23 @@ window.Common = (() => {
     IGN_PLAN_URL, routeOrder, AVANCEMENT, doneCount, progress, provText, mergeShared,
   };
 })();
+
+/* Tableaux « .stack » : sur téléphone, chaque ligne devient une fiche où chaque valeur porte le nom
+   de sa colonne (CSS : td::before { content: attr(data-label) }). Les libellés sont recopiés depuis
+   l'en-tête du tableau à chaque fois que son contenu change. */
+(() => {
+  const label = (table) => {
+    const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+    table.querySelectorAll("tbody tr").forEach((tr) => {
+      [...tr.children].forEach((td, i) => {
+        const l = td.colSpan > 1 ? "" : heads[i] || "";
+        if (td.dataset.label !== l) td.dataset.label = l;
+      });
+    });
+  };
+  const all = () => document.querySelectorAll("table.stack").forEach(label);
+  let pending = false;
+  const schedule = () => { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; all(); }); } };
+  const start = () => { all(); new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
