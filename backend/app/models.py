@@ -343,6 +343,22 @@ class DonAnnexeIn(BaseModel):
         return " ".join(v.split())
 
 
+class DonSansAdresseIn(BaseModel):
+    """Argent en plus sur une tournée, sans savoir de quelle maison il vient : compté dans le secteur
+    (totaux, registre), sans valider de maison. « chez » : l'argent est encore chez l'équipe (à remettre)
+    ou déjà chez le trésorier (remise confirmée d'office)."""
+    montant: float = Field(gt=0, le=10000)
+    mode: Literal["especes", "cheque", "cb"]
+    note: str = Field(default="", max_length=200)
+    tx_code: str = Field(default="", max_length=64)  # n° du chèque
+    chez: Literal["equipe", "tresorier"] = "equipe"
+
+    @field_validator("note", "tx_code")
+    @classmethod
+    def strip_text(cls, v: str) -> str:
+        return " ".join(v.split())
+
+
 class DonStatutIn(BaseModel):
     statut: Literal["ok", "echec"]
     tx_code: str = Field(default="", max_length=64)

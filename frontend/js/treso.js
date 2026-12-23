@@ -232,9 +232,58 @@
     } catch (err) { showToast(err.message, true); }
   });
 
+  // ---- argent en plus sur une tournée, sans maison connue ----
+  async function loadSansAdresse() {
+    const r = await api("/api/admin/dons-sans-adresse");
+    const sel = $("sa-secteur");
+    const keep = sel.value;
+    sel.innerHTML = `<option value="">Choisir…</option>` + r.secteurs.map((s) => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join("");
+    if (keep && r.secteurs.some((s) => String(s.id) === keep)) sel.value = keep;
+    const actifs = r.dons.filter((d) => !d.annule_le);
+    const total = actifs.reduce((n, d) => n + d.montant, 0);
+    $("sa-list").innerHTML = r.dons.length ? `<p class="hint">${actifs.length} ajout${actifs.length > 1 ? "s" : ""} sans adresse en ${r.annee} : <b>${euros(total)}</b></p>
+      <div class="bilan-table-wrap"><table class="bilan-table annexes-table stack"><thead><tr><th>N°</th><th>Tournée</th><th>Date</th><th>Montant</th><th>Argent</th><th>Précisions</th><th>Saisi par</th><th></th></tr></thead><tbody>
+      ${r.dons.map((d) => `<tr data-id="${d.id}" class="${d.annule_le ? "annule" : ""}"><td>${d.numero}</td><td>${escapeHtml(d.secteur)}</td>
+        <td>${new Date(d.created_at).toLocaleDateString("fr-FR")}</td>
+        <td><b>${euros(d.montant)}</b> ${MODE_AX[d.mode]}${d.tx_code ? ` <small>n° ${escapeHtml(d.tx_code)}</small>` : ""}</td>
+        <td>${d.mode === "cb" ? "compte SumUp" : d.chez === "tresorier" ? "chez le trésorier" : "dans la caisse de l'équipe"}</td>
+        <td>${escapeHtml(d.note)}${d.annule_le ? `<small class="hint">annulé : ${escapeHtml(d.motif || "")}</small>` : ""}</td><td>${escapeHtml(d.par)}</td>
+        <td>${d.annule_le ? "" : `<button type="button" class="icon-btn danger" data-act="annuler" aria-label="Annuler cet ajout">✕</button>`}</td></tr>`).join("")}
+      </tbody></table></div>` : "";
+  }
+
+  $("sa-mode").addEventListener("change", () => { $("sa-cheque-box").hidden = $("sa-mode").value !== "cheque"; });
+  $("sa-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const sid = $("sa-secteur").value;
+    const montant = parseEuros($("sa-montant").value);
+    if (!sid) { showToast("Choisissez la tournée.", true); return; }
+    if (!(montant > 0)) { showToast("Indiquez le montant.", true); return; }
+    try {
+      const d = await api(`/api/admin/secteurs/${sid}/dons-sans-adresse`, json("POST", {
+        montant, mode: $("sa-mode").value, chez: $("sa-chez").value, note: $("sa-note").value.trim(),
+        tx_code: $("sa-mode").value === "cheque" ? $("sa-tx").value.trim() : "",
+      }));
+      showToast(`${euros(d.montant)} ajoutés à ${d.secteur} (n° ${d.numero}) ✓`);
+      $("sa-montant").value = ""; $("sa-note").value = ""; $("sa-tx").value = "";
+      await reload();
+    } catch (err) { showToast(err.message, true); }
+  });
+  $("sa-list").addEventListener("click", async (e) => {
+    const btn = e.target.closest('[data-act="annuler"]');
+    if (!btn) return;
+    const motif = prompt("Motif de l'annulation (l'ajout reste au registre, marqué annulé) :", "erreur de saisie");
+    if (motif === null) return;
+    try {
+      await api(`/api/admin/dons-sans-adresse/${btn.closest("tr").dataset.id}?motif=${encodeURIComponent(motif)}`, { method: "DELETE" });
+      showToast("Ajout annulé");
+      await reload();
+    } catch (err) { showToast(err.message, true); }
+  });
+
   // ---- chargement ----
   async function reload() {
-    const [t] = await Promise.all([api("/api/admin/tresorerie"), loadAnnexes()]);
+    const [t] = await Promise.all([api("/api/admin/tresorerie"), loadAnnexes(), loadSansAdresse()]);
     data = t;
     $("treso-annee").textContent = String(t.annee);
     renderFlow(t);

@@ -771,7 +771,7 @@
     const tr = T.tr;
     const box = $("v-caisse");
     if (!tr || !tr.donsActive) { box.innerHTML = ""; return; }
-    const label = (id) => escapeHtml((T.addr.get(id) || {}).label || id);
+    const label = (id) => (id ? escapeHtml((T.addr.get(id) || {}).label || id) : "Sans adresse (argent en plus)");
     const donLine = (d, editable) => `<div class="don-line" data-id="${d.id}">
         <span><b>${d.montant !== undefined ? euros(d.montant) : "Don"}</b> ${MODE_LABEL[d.mode]} ${d.pending ? "📴 à envoyer" : d.statut === "ok" ? "✓" : d.statut === "attente" ? "⏳ en attente" : "✕ échoué"}
           <small>${label(d.address_id)}${d.logement ? ` · ${escapeHtml(unitNameOf(d.address_id, d.logement))}` : ""} · ${escapeHtml(d.personne_nom)} · ${escapeHtml(whenValid(d.created_at))}${d.tx_code ? ` · ${escapeHtml(d.tx_code)}` : ""}</small></span>
@@ -792,6 +792,7 @@
           <span class="r-label">Caisse à remettre</span><strong>${euros(r.especes + r.cheques)}</strong>
           <small>${euros(r.especes)} en espèces · ${euros(r.cheques)} en chèques (${r.nb_cheques})</small>
           <button type="button" class="btn primary" data-action="caisse">Remettre la caisse</button>
+          <button type="button" class="btn small plus-btn" data-action="plus">＋ Argent en plus (maison inconnue)</button>
           ${c.remises.length ? `<div class="remises-mini">${c.remises.map((x) => `<div><span>${new Date(x.created_at).toLocaleDateString("fr-FR")} · à ${escapeHtml(x.recu_par)}</span>
             <b>${euros(x.especes + x.cheques)}</b> ${x.confirme_le ? `<span class="confirmed">✓ reçu</span>` : `<span class="hint">à confirmer</span>`}</div>`).join("")}</div>` : ""}
         </div>`;
@@ -1778,7 +1779,7 @@
     }
   });
 
-  const receiptBtn = (d) => (T.me.recus !== false && d.statut === "ok" && !d.pending
+  const receiptBtn = (d) => (T.me.recus !== false && d.statut === "ok" && !d.pending && d.address_id !== ""
     ? `<button type="button" class="icon-btn" data-act="recu" aria-label="Reçu de ce don" title="Reçu de paiement">🧾</button>` : "");
 
   /** Reçu de paiement : QR code à montrer à l'habitant, ou lien à lui envoyer. */
@@ -1897,6 +1898,32 @@
       $("caisse-error").textContent = err.status === 422 ? "Vérifiez les montants et le nom de la personne." : err.message;
       $("caisse-error").hidden = false;
     }
+  });
+
+  // Argent en plus, sans maison connue : compté dans le secteur et dans la caisse à remettre
+  const plusDialog = $("plus-dialog");
+  function openPlus() {
+    $("plus-montant").value = ""; $("plus-tx").value = ""; $("plus-note").value = "";
+    $("plus-mode").value = "especes"; $("plus-cheque-box").hidden = true; $("plus-error").hidden = true;
+    plusDialog.showModal();
+  }
+  $("plus-mode").addEventListener("change", () => { $("plus-cheque-box").hidden = $("plus-mode").value !== "cheque"; });
+  $("plus-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const montant = parseEuros($("plus-montant").value);
+    const err = (m) => { $("plus-error").textContent = m; $("plus-error").hidden = false; };
+    if (!(montant > 0)) { err("Indiquez le montant."); return; }
+    if (T.offline) { err("Pas de réseau : réessayez quand le réseau est revenu."); return; }
+    try {
+      await fetchJSON(`/api/equipe/secteurs/${T.cur.sector.id}/dons-sans-adresse`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ montant, mode: $("plus-mode").value, note: $("plus-note").value,
+          tx_code: $("plus-mode").value === "cheque" ? $("plus-tx").value : "" }),
+      });
+      plusDialog.close();
+      showToast(`${euros(montant)} ajoutés au secteur ✓`);
+      await reload();
+    } catch (e2) { err(e2.status === 422 ? "Vérifiez le montant." : e2.message); }
   });
 
   // ---------------------------------------------------------------------------------------
@@ -2025,6 +2052,7 @@
     const action = e.target.closest("[data-action]")?.dataset.action;
     if (action === "tour") startTour();
     if (action === "caisse") openCaisse();
+    if (action === "plus") openPlus();
     if (action === "sectors") openSectors();
     if (action === "logout") logout();
     if (action === "add-member") openAddMember();
