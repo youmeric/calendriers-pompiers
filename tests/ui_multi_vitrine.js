@@ -37,6 +37,8 @@ function check(c, m) { console.log(`${c ? "OK  " : "FAIL"} ${m}`); if (!c) proce
   check((await p.textContent("#pf-demandes")).includes("Amicale des sapeurs-pompiers de Vaugneray") && (await p.textContent("#pf-dem-count")).includes("1 nouvelle")
     && (await p.textContent("#pf-demandes")).includes("Vaugneray, Grézieu") && (await p.textContent("#pf-demandes")).includes("25 équipiers"),
     "admin central : la demande est arrivée");
+  await p.click(".pf-kpi.go-demandes"); await p.waitForTimeout(200);
+  check(await p.isVisible("#pf-demandes") && p.url().endsWith("#demandes"), "la tuile « Demandes de démo » ouvre l'onglet des demandes");
   await p.click('#pf-demandes [data-dem="1"]'); await p.waitForTimeout(600);
   check(await p.isHidden("#pf-dem-count"), "demande traitée");
   // tarifs : affichés depuis l'admin central, puis choisis sur la vitrine

@@ -105,13 +105,17 @@ function check(c, m) { console.log(`${c ? "OK  " : "FAIL"} ${m}`); if (!c) proce
   check((await p.textContent(".pf-caserne .pf-chips")).includes("Bot WhatsApp"), "bot WhatsApp activé pour la caserne");
   await p.keyboard.press("Escape"); await p.waitForTimeout(200);
   // exploitation : comptes de l'admin central, export, archivage et suppression
+  await p.click('.pf-nav a[data-view="comptes"]'); await p.waitForTimeout(200);
+  check(await p.isVisible("#pf-compte-form") && !(await p.isVisible("#pf-list")) && p.url().endsWith("#comptes"), "onglet « Comptes » : une rubrique à la fois");
   await p.fill("#pf-a-ident", "marie"); await p.fill("#pf-a-nom", "Marie Durand"); await p.fill("#pf-a-pwd", "un-long-mot-de-passe");
   await p.click('#pf-compte-form button[type="submit"]'); await p.waitForTimeout(800);
   check((await p.textContent("#pf-comptes")).includes("Marie Durand"), "compte de l'admin central ajouté");
   const m = await (await browser.newContext()).newPage(); watch(m, "marie");
   await m.goto(`${CENTRAL}/plateforme`); await m.fill("#pf-ident", "marie"); await m.fill("#pf-password", "un-long-mot-de-passe");
   await m.click('#pf-login-form button[type="submit"]'); await m.waitForTimeout(900);
-  check((await m.textContent("#pf-me")) === "Marie Durand" && await m.isVisible("#pf-list"), "Marie se connecte avec son compte");
+  check((await m.textContent("#pf-me")).includes("Marie Durand") && await m.isVisible("#pf-list"), "Marie se connecte avec son compte");
+  await p.goBack(); await p.waitForTimeout(200);
+  check(await p.isVisible("#pf-list"), "retour arrière du navigateur : onglet précédent");
   await p.click('.pf-caserne [data-act="gerer"]'); await p.waitForTimeout(300);
   const [download] = await Promise.all([p.waitForEvent("download"), p.click('#pf-manage a[href$="/export"]')]);
   check(/^caserne-vaugneray-.*\.zip$/.test(download.suggestedFilename()), `export téléchargé (${download.suggestedFilename()})`);

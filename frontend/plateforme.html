@@ -17,16 +17,16 @@
   <header class="pf-top">
     <a class="pf-brand" href="#"><img src="/img/almaneo/logo.png" alt="Almaneo" height="34" /><span class="pf-chip">Admin central</span></a>
     <nav class="pf-nav" id="pf-nav" hidden aria-label="Rubriques">
-      <a href="#casernes">Casernes</a>
-      <a href="#demandes">Demandes <span id="pf-nav-dem" class="pf-dot" hidden></span></a>
-      <a href="#tarifs">Tarifs</a>
-      <a href="#reglages">Réglages</a>
-      <a href="#comptes">Comptes</a>
-      <a href="#journal">Journal</a>
+      <a href="#casernes" data-view="casernes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-5 9 5v12" /><path d="M9 21v-6h6v6" /><path d="M3 21h18" /></svg><span class="tab-label">Casernes</span></a>
+      <a href="#demandes" data-view="demandes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H8l-4 4z" /><path d="M8 10h8M8 13h5" /></svg><span class="tab-label">Demandes</span> <span id="pf-nav-dem" class="pf-dot" hidden></span></a>
+      <a href="#tarifs" data-view="tarifs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.5" /></svg><span class="tab-label">Tarifs</span></a>
+      <a href="#reglages" data-view="reglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" /></svg><span class="tab-label">Réglages</span></a>
+      <a href="#comptes" data-view="comptes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /><circle cx="17" cy="9" r="2.6" /><path d="M16.5 14.6c2.6.2 4.4 1.8 5 4.4" /></svg><span class="tab-label">Comptes</span></a>
+      <a href="#journal" data-view="journal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h10l4 4v14H6z" /><path d="M9 11h8M9 15h8M9 7h4" /></svg><span class="tab-label">Journal</span></a>
     </nav>
     <div class="pf-user">
       <span id="pf-me" class="pf-me" hidden></span>
-      <button id="pf-logout" class="btn small" type="button" hidden>Déconnexion</button>
+      <button id="pf-logout" class="btn small pf-logout" type="button" hidden aria-label="Déconnexion"><svg class="ico tl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3" /><path d="M10 17l-5-5 5-5M5 12h11" /></svg><span class="tl-label">Déconnexion</span></button>
     </div>
   </header>
 
@@ -45,6 +45,7 @@
   </section>
 
   <main id="pf-app" class="pf-main" hidden>
+    <div class="pf-view" data-view="casernes">
     <section class="pf-hello">
       <div>
         <h1 id="pf-hello-title">Bonjour</h1>
@@ -58,14 +59,15 @@
       <div class="pf-section-head"><h2>Casernes</h2></div>
       <div id="pf-list" class="pf-grid"></div>
     </section>
+    </div>
 
-    <section id="demandes" class="pf-section pf-card">
+    <section id="demandes" data-view="demandes" class="pf-view pf-section pf-card">
       <div class="pf-section-head"><h2>Demandes de démo <span id="pf-dem-count" class="pf-badge new" hidden></span></h2>
         <span class="hint">Envoyées depuis le site vitrine.</span></div>
       <div id="pf-demandes"></div>
     </section>
 
-    <section id="tarifs" class="pf-section pf-card">
+    <section id="tarifs" data-view="tarifs" class="pf-view pf-section pf-card">
       <div class="pf-section-head"><h2>Tarifs du site vitrine</h2>
         <a class="hint" id="pf-tarifs-voir" href="/" target="_blank" rel="noopener">Voir le site ↗</a></div>
       <p class="hint">Les formules affichées dans la partie « Tarifs » d'almaneo.fr et proposées dans le formulaire de demande.
@@ -78,8 +80,7 @@
         <button type="button" class="btn small primary" id="pf-tarifs-save">Enregistrer les tarifs</button></div>
     </section>
 
-    <div class="pf-two">
-      <section id="reglages" class="pf-section pf-card">
+      <section id="reglages" data-view="reglages" class="pf-view pf-section pf-card">
         <div class="pf-section-head"><h2>Réglages de la plateforme</h2></div>
         <h3 class="pf-sub">Bot WhatsApp</h3>
         <p class="hint">Envoie les codes d'accès des équipes. Il est géré ici pour toutes les casernes : activez-le pour chaque caserne dans « Gérer » (une caserne peut aussi avoir son propre bot).</p>
@@ -96,7 +97,7 @@
         </label>
       </section>
 
-      <section id="comptes" class="pf-section pf-card">
+      <section id="comptes" data-view="comptes" class="pf-view pf-section pf-card">
         <div class="pf-section-head"><h2>Comptes de l'admin central</h2></div>
         <p class="hint">Chaque personne qui gère la plateforme a son compte : le journal dit qui a fait quoi. Le mot de passe de l'installation reste le compte principal, pour le secours.</p>
         <div id="pf-comptes"></div>
@@ -107,9 +108,8 @@
           <button type="submit" class="btn small primary">Ajouter</button>
         </form>
       </section>
-    </div>
 
-    <section id="journal" class="pf-section pf-card">
+    <section id="journal" data-view="journal" class="pf-view pf-section pf-card">
       <div class="pf-section-head"><h2>Journal de la plateforme</h2></div>
       <div id="pf-journal" class="pf-journal"></div>
     </section>

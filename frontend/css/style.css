@@ -3511,3 +3511,91 @@ body.admin.plateforme .pf-journal { overflow-x: auto; }
   .reglages-grid .settings-card { columns: 2; column-gap: 32px; }
   .reglages-grid .settings-card > * { break-inside: avoid; }
 }
+
+/* =====================================================================================
+   Admin central d'Almaneo : onglets, ordinateur et téléphone
+   ===================================================================================== */
+body.admin.plateforme .pf-view[hidden] { display: none !important; }
+body.admin.plateforme .pf-view { margin-top: 0; }
+body.admin.plateforme .pf-main > .pf-view[data-view="casernes"] { display: flex; flex-direction: column; gap: 22px; }
+body.admin.plateforme .pf-nav a { display: inline-flex; align-items: center; gap: 7px; }
+body.admin.plateforme .pf-nav .ico { width: 18px; height: 18px; flex-shrink: 0; }
+body.admin.plateforme .pf-nav a.active { background: var(--accent-soft, #fff1f1); color: var(--brand-navy, #0b1f44); }
+body.admin.plateforme .pf-nav a.active .ico { color: var(--accent, #e5383b); }
+body.admin.plateforme .pf-me { display: inline-flex; align-items: center; gap: 8px; }
+body.admin.plateforme .pf-logout { display: inline-flex; align-items: center; gap: 6px; }
+body.admin.plateforme .pf-kpi.go-demandes { cursor: pointer; }
+body.admin.plateforme .pf-kpi.go-demandes:hover { border-color: var(--accent, #e5383b); }
+body.admin.plateforme .pf-journal { max-height: none; }
+body.admin.plateforme .pf-grid { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }
+body.admin.plateforme .pf-offres { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+body.admin.plateforme #reglages, body.admin.plateforme #comptes { max-width: 820px; }
+@media (min-width: 761px) and (max-width: 1100px) {
+  body.admin.plateforme .pf-nav .tab-label { display: none; }
+  body.admin.plateforme .pf-nav a { padding: 9px 11px; }
+  body.admin.plateforme .pf-nav a.active .tab-label { display: inline; }
+}
+@media (max-width: 760px) {
+  /* en-tête compact */
+  body.admin.plateforme .pf-top { gap: 8px; padding: 8px 10px 8px 12px; min-height: 56px; -webkit-backdrop-filter: none; backdrop-filter: none; } /* sinon la barre fixe reste dans l'en-tête */
+  body.admin.plateforme .pf-brand img { height: 28px; }
+  body.admin.plateforme .pf-chip { font-size: 9.5px; padding: 3px 7px; }
+  body.admin.plateforme .pf-user { gap: 4px; }
+  body.admin.plateforme .tl-label { display: none; }
+  body.admin.plateforme .pf-logout { padding: 8px; min-width: 40px; min-height: 40px; justify-content: center; }
+  body.admin.plateforme .pf-logout .tl-ico { width: 20px; height: 20px; }
+
+  /* rubriques : barre fixe en bas, comme l'admin des casernes */
+  body.admin.plateforme .pf-nav, body.admin.plateforme nav.pf-nav:not([hidden]) {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1150; margin: 0;
+    height: calc(62px + env(safe-area-inset-bottom)); padding: 4px 4px env(safe-area-inset-bottom);
+    justify-content: space-around; gap: 2px; background: rgba(255, 255, 255, .97);
+    border-top: 1px solid var(--border, #e5e7eb); box-shadow: 0 -6px 20px rgba(15, 23, 42, .07);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+  body.admin.plateforme nav.pf-nav[hidden] { display: none; }
+  body.admin.plateforme .pf-nav a { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px;
+    padding: 6px 2px; border-radius: 12px; font-size: 10.5px; line-height: 1.1; }
+  body.admin.plateforme .pf-nav .ico { width: 22px; height: 22px; }
+  body.admin.plateforme .pf-nav .tab-label { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.admin.plateforme .pf-dot { top: 4px; right: calc(50% - 16px); }
+  body.admin.plateforme:has(.pf-nav:not([hidden])) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  body.admin.plateforme .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+
+  /* contenu */
+  body.admin.plateforme .pf-main { padding: 16px 12px 24px; gap: 16px; }
+  body.admin.plateforme .pf-main > .pf-view[data-view="casernes"] { gap: 16px; }
+  body.admin.plateforme .pf-hello { flex-direction: column; align-items: stretch; }
+  body.admin.plateforme .pf-hello .btn { width: 100%; justify-content: center; }
+  body.admin.plateforme .pf-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  body.admin.plateforme .pf-kpi { padding: 12px 14px; }
+  body.admin.plateforme .pf-kpi strong { font-size: 24px; }
+  body.admin.plateforme .pf-kpi span { font-size: 10.5px; }
+  body.admin.plateforme .pf-card { padding: 16px 14px; border-radius: 16px; }
+  body.admin.plateforme .pf-section, body.admin.plateforme .pf-view { margin-top: 0; }
+  body.admin.plateforme .pf-c-actions .btn { flex: 1; justify-content: center; }
+  body.admin.plateforme .pf-offre { padding: 12px; }
+  body.admin.plateforme .pf-actions .btn { flex: 1 1 auto; justify-content: center; }
+  body.admin.plateforme .pf-demande { flex-direction: column; }
+  body.admin.plateforme .pf-demande .pf-actions, body.admin.plateforme .pf-demande > div:last-child { width: 100%; }
+  body.admin.plateforme .pf-compte-act { width: 100%; }
+  body.admin.plateforme .pf-compte-act .btn { flex: 1; justify-content: center; }
+  body.admin.plateforme .pf-compte-form input { height: 46px; }
+
+  /* champs en 16 px : pas de zoom de l'iPhone à la saisie */
+  body.admin.plateforme input:not([type="checkbox"]):not([type="radio"]), body.admin.plateforme select, body.admin.plateforme textarea,
+  body.admin.plateforme .pf-field input, body.admin.plateforme .pf-field select, body.admin.plateforme .pf-field textarea { font-size: 16px; }
+
+  /* fenêtres « Nouvelle caserne » et « Gérer » : plein écran */
+  body.admin.plateforme .pf-dialog { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border-radius: 0; }
+  body.admin.plateforme .pf-dialog form { max-height: 100dvh; height: 100%; }
+  body.admin.plateforme .pf-dialog-head { padding: 14px 14px 10px; }
+  body.admin.plateforme .pf-dialog-body { padding: 4px 14px 12px; flex: 1; }
+  body.admin.plateforme .pf-dialog-actions { padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); }
+  body.admin.plateforme .pf-dialog-actions .btn { flex: 1; justify-content: center; }
+  body.admin.plateforme .pf-dialog > form > .error-text { margin: 0 14px; }
+}
+@media (max-width: 380px) {
+  body.admin.plateforme .pf-nav a { font-size: 9.5px; }
+  body.admin.plateforme .pf-chip { display: none; }
+}

@@ -20,6 +20,28 @@
   const initials = (nom) => nom.replace(/sapeurs?[- ]pompiers?( de| d'| du| des)?/i, "").trim().split(/[\s-]+/).filter(Boolean)
     .slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 
+  // ---- onglets : une rubrique à la fois (barre en haut sur ordinateur, en bas sur téléphone) ----
+  const VIEWS = ["casernes", "demandes", "tarifs", "reglages", "comptes", "journal"];
+  function showView(v, push) {
+    if (!VIEWS.includes(v)) v = "casernes";
+    document.querySelectorAll(".pf-view").forEach((el) => { el.hidden = el.dataset.view !== v; });
+    document.querySelectorAll("#pf-nav a").forEach((a) => {
+      const on = a.dataset.view === v;
+      a.classList.toggle("active", on);
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    if (push && location.hash !== `#${v}`) history.pushState(null, "", `#${v}`);
+    window.scrollTo(0, 0);
+  }
+  $("pf-nav").addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-view]");
+    if (!a) return;
+    e.preventDefault();
+    showView(a.dataset.view, true);
+  });
+  window.addEventListener("popstate", () => showView(location.hash.slice(1)));
+  $("pf-kpis").addEventListener("click", (e) => { if (e.target.closest(".pf-kpi.go-demandes")) showView("demandes", true); });
+
   function showLogin() {
     $("pf-login").hidden = false;
     $("pf-app").hidden = true;
@@ -34,12 +56,14 @@
       state.domaine = me.domaine;
       state.moi = me.moi;
     } catch { showLogin(); return; }
-    $("pf-me").textContent = state.moi.nom;
+    $("pf-me").innerHTML = `<span class="me-avatar" aria-hidden="true">${escapeHtml(initials(state.moi.nom))}</span><span class="tl-label">${escapeHtml(state.moi.nom)}</span>`;
+    $("pf-me").title = state.moi.nom;
     $("pf-hello-title").textContent = `Bonjour ${state.moi.nom.split(" ")[0]} 👋`;
     for (const id of ["pf-me", "pf-logout"]) $(id).hidden = false;
     $("pf-nav").hidden = false;
     $("pf-login").hidden = true;
     $("pf-app").hidden = false;
+    showView(location.hash.slice(1));
     await refresh();
   }
 
@@ -75,7 +99,7 @@
       tile("Casernes actives", actives.length, `${state.casernes.length} au total`),
       tile("Équipiers", personnes, "dans toutes les casernes"),
       tile("Dons de l'année", euros(total), "toutes casernes confondues", "money"),
-      tile("Demandes de démo", nouvelles, nouvelles ? "à traiter" : "rien en attente", nouvelles ? "alert" : ""),
+      tile("Demandes de démo", nouvelles, nouvelles ? "à traiter →" : "rien en attente", `go-demandes${nouvelles ? " alert" : ""}`),
     ].join("");
     const n = state.casernes.length;
     $("pf-summary").textContent = n ? `${n} caserne${n > 1 ? "s" : ""} · ${actives.length} active(s)` : "Aucune caserne pour l'instant.";
