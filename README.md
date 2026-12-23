@@ -152,6 +152,13 @@ sur Courzieu et Brussieu (69690).
     bilan de l'année, dossier comptable) ; l'argent étant déjà chez le trésorier,
     il compte comme « remis » dans la chaîne espèces / chèques. Une erreur se
     corrige par une annulation avec motif.
+  - **💶 Argent en plus sur une tournée** : une équipe rapporte plus que les dons
+    saisis sans savoir de quelle maison il vient. Le trésorier l'ajoute à la
+    tournée (onglet « Trésorerie ») en disant s'il est encore chez l'équipe (il
+    s'ajoute à sa caisse à remettre) ou déjà chez lui (remise confirmée d'office) ;
+    le responsable du secteur peut aussi l'ajouter depuis la caisse de son appli
+    (« ＋ Argent en plus »). Aucune maison n'est validée ; le don compte dans le
+    total du secteur et entre au registre comme « Sans adresse (argent en plus) ».
   - **🧾 Dossier comptable** (`/fiscal.html`, bouton dans « Trésorerie », droit
     *Dons et caisse*) — de quoi répondre à un contrôle :
     - **registre des dons inaltérable** : chaque don reçoit un **numéro d'ordre**

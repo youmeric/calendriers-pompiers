@@ -327,6 +327,24 @@
       <div id="treso-mouv"></div>
     </section>
 
+    <section class="caisse-section annexes-section" id="sans-adresse-section">
+      <h3 class="panel-title">💶 Argent en plus sur une tournée</h3>
+      <p class="hint">Une équipe rapporte plus d'argent que les dons saisis et personne ne sait de quelle maison il vient ? Ajoutez-le à sa tournée sans valider de maison : il compte dans le total du secteur et entre au registre (« sans adresse »).</p>
+      <form id="sa-form" class="annexe-form">
+        <label class="field">Tournée<select id="sa-secteur" required></select></label>
+        <label class="field">Montant (€)<input id="sa-montant" type="text" inputmode="decimal" required placeholder="10" autocomplete="off" /></label>
+        <label class="field">Moyen<select id="sa-mode"><option value="especes">Espèces</option><option value="cheque">Chèque</option><option value="cb">Carte</option></select></label>
+        <label class="field">Où est l'argent ?<select id="sa-chez">
+          <option value="tresorier">Déjà chez moi</option>
+          <option value="equipe">Encore chez l'équipe</option>
+        </select></label>
+        <label class="field" id="sa-cheque-box" hidden>N° du chèque<input id="sa-tx" maxlength="64" autocomplete="off" /></label>
+        <label class="field ax-note">Précisions (facultatif)<input id="sa-note" maxlength="200" placeholder="Trouvé en comptant la caisse…" /></label>
+        <button type="submit" class="btn primary">Ajouter à la tournée</button>
+      </form>
+      <div id="sa-list"></div>
+    </section>
+
     <section class="caisse-section annexes-section" id="annexes-section">
           <h3 class="panel-title">📮 Dons hors tournée</h3>
           <p class="hint">Don reçu après la tournée sans savoir où habite la personne, enveloppe déposée dans la boîte aux lettres de la caserne… Il compte dans tous les totaux et entre au registre (numéroté) ; l'argent est déjà chez le trésorier, il n'y a pas de remise de caisse.</p>

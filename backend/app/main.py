@@ -23,7 +23,7 @@ from . import auth, db
 from .geo import point_in_polys
 from .limits import RoadIndex, describe_limit_polys
 from . import offsite, whatsapp
-from .models import (AvancementIn, CodeIn, ConfirmIn, DonAnnexeIn, DonIn, DonStatutIn, EquipeIn, ExclusionIn, LoginIn, PersonneIn,
+from .models import (AvancementIn, CodeIn, ConfirmIn, DonAnnexeIn, DonSansAdresseIn, DonIn, DonStatutIn, EquipeIn, ExclusionIn, LoginIn, PersonneIn,
                      PersonnesIn, RemiseIn, RenfortIn, SectorsIn, SettingsIn, StatusUpdate, SumupRetourIn,
                      NoteIn, SignalementIn, SignalementActionIn, EnvoiAccesIn, RoleIn, CompteIn,
                      CompteUpdateIn, MotDePasseIn, DepotIn, ClotureIn, ReouvertureIn,
@@ -749,6 +749,8 @@ def _don_for_edit(request: Request, don_id: int) -> dict:
     if not don or don["annule_le"]:
         raise HTTPException(status_code=404, detail="Don inconnu")
     _check_open(don["annee"])
+    if don["origine"] == "sans_adresse_tresorier" and not auth.is_admin(request):
+        raise HTTPException(status_code=403, detail="Cet argent est déjà chez le trésorier : lui seul peut corriger")
     role = _require_role(request, don["sector_id"])
     person = auth.team_member(request)
     if role == "equipier" and not (person and don["personne_id"] == person["id"]):
@@ -1919,6 +1921,7 @@ def _registre(annee: int) -> list[dict]:
             "secteur": labels.get(d["sector_id"], f"secteur {d['sector_id']} (supprimé)"),
             "commune": communes.get(d["commune_slug"], d["commune_slug"]),
             "adresse": (ORIGINES.get(d["origine"], "Hors tournée") if d["sector_id"] == ANNEXE else
+                        SANS_ADRESSE_LABEL if not d["address_id"] else
                         addr.get(f"{d['commune_slug']}/{d['address_id']}", d["address_id"]))
             + (f" · logement {d['logement']}" if d.get("logement") else "")
             + (f" ({unit_labels.get(d['commune_slug'], {}).get(d['address_id'], {}).get(d['logement'])})"
@@ -2099,7 +2102,9 @@ def admin_treasury(annee: int | None = None):
         if r["confirme_le"]:
             # daté du jour où l'équipe a remis l'argent (la confirmation peut venir plus tard)
             mouv.append({"jour": _local(r["created_at"]).date().isoformat(), "ordre": 0, "at": r["created_at"], "type": "remise",
-                         "libelle": f"Remise reçue · {r['secteur'] or 'secteur'}", "detail": f"de {r['remis_par']}" if r["remis_par"] else "",
+                         **({"libelle": f"Argent en plus · {r['secteur'] or 'secteur'}", "detail": "ajouté à la tournée, sans adresse"}
+                            if (r["note"] or "").startswith("Don sans adresse n° ") else
+                            {"libelle": f"Remise reçue · {r['secteur'] or 'secteur'}", "detail": f"de {r['remis_par']}" if r["remis_par"] else ""}),
                          "especes": r["especes"], "cheques": r["cheques"], "nb_cheques": r["nb_cheques"]})
     for d in annexes:
         esp = d["mode"] == "especes"
@@ -2232,7 +2237,8 @@ def admin_dons():
         labels.update({a["id"]: _full_label(a) for a in _addresses(slug, _load_commune(slug))})
     return {"annee": _annee(), "dons": [
         {**_don_view(d, True, None), "sector_id": d["sector_id"], "slug": d["commune_slug"],
-         "adresse": ORIGINES.get(d["origine"], ANNEXE_LABEL) if d["sector_id"] == ANNEXE else labels.get(d["address_id"], d["address_id"])}
+         "adresse": ORIGINES.get(d["origine"], ANNEXE_LABEL) if d["sector_id"] == ANNEXE else
+         SANS_ADRESSE_LABEL if not d["address_id"] else labels.get(d["address_id"], d["address_id"])}
         for d in db.list_dons(_annee())
     ]}
 
@@ -2279,6 +2285,97 @@ def admin_annex_cancel(don_id: int, request: Request, motif: str = ""):
     motif = " ".join(motif.split())[:200] or "annulé sans motif"
     db.cancel_don(don["id"], _actor(request)[0], motif)
     _log(request, "don.suppression", f"{ANNEXE_LABEL} · {ORIGINES.get(don['origine'], '')}",
+         f"n° {don['numero']} · {_euros(don['montant_cents'])} {MODE_FR[don['mode']]} · motif : {motif}")
+    return {"ok": True}
+
+
+# ---- Argent en plus sur une tournée, sans maison connue ------------------------------------
+SANS_ADRESSE = ("sans_adresse", "sans_adresse_tresorier")  # origine : encore chez l'équipe / déjà chez le trésorier
+SANS_ADRESSE_LABEL = "Sans adresse (argent en plus)"
+
+
+def _add_sans_adresse(sector_id: int, payload: DonSansAdresseIn, qui: str, personne_id: int | None) -> dict:
+    """Don compté dans le secteur sans valider de maison. S'il est déjà chez le trésorier, une remise
+    confirmée du même montant le fait passer dans sa caisse (rien à remettre pour l'équipe)."""
+    _check_open(_annee())
+    slugs = _sector_slugs(sector_id)
+    if not slugs:
+        raise HTTPException(status_code=404, detail="Secteur inconnu (a-t-il été supprimé ?)")
+    chez_tresorier = payload.chez == "tresorier"
+    don, _ = db.add_don({
+        "annee": _annee(), "commune_slug": slugs[0], "address_id": "", "sector_id": sector_id,
+        "montant_cents": round(payload.montant * 100), "mode": payload.mode, "statut": "ok",
+        "tx_code": payload.tx_code, "note": payload.note, "personne_id": personne_id, "personne_nom": qui,
+        "origine": SANS_ADRESSE[1] if chez_tresorier else SANS_ADRESSE[0],
+    })
+    if chez_tresorier and don["mode"] != "cb":  # la carte va directement sur le compte SumUp
+        esp = don["montant_cents"] if don["mode"] == "especes" else 0
+        chq = don["montant_cents"] if don["mode"] == "cheque" else 0
+        r = db.add_remise({
+            "annee": don["annee"], "sector_id": sector_id, "especes_cents": esp, "cheques_cents": chq,
+            "nb_cheques": 1 if chq else 0, "attendu_especes_cents": esp, "attendu_cheques_cents": chq,
+            "remis_par": qui, "recu_par": qui, "note": f"Don sans adresse n° {don['numero']} reçu directement par le trésorier",
+        })
+        db.confirm_remise(r["id"], True)
+    return don
+
+
+def _sans_adresse_view(d: dict, labels: dict) -> dict:
+    return {"id": d["id"], "numero": d["numero"], "sector_id": d["sector_id"], "secteur": labels.get(d["sector_id"], ""),
+            "montant": d["montant_cents"] / 100, "mode": d["mode"], "note": d["note"], "tx_code": d["tx_code"],
+            "chez": "tresorier" if d["origine"] == SANS_ADRESSE[1] else "equipe", "par": d["personne_nom"],
+            "created_at": d["created_at"], "annule_le": d["annule_le"], "annule_par": d["annule_par"], "motif": d["motif"]}
+
+
+@app.get("/api/admin/dons-sans-adresse", dependencies=[Depends(auth.require("dons"))])
+def admin_sans_adresse_list():
+    labels = _sector_labels()
+    dons = [d for d in db.list_dons(_annee(), avec_annules=True) if d["sector_id"] != ANNEXE and not d["address_id"]]
+    return {"annee": _annee(), "dons": [_sans_adresse_view(d, labels) for d in reversed(dons)],
+            "secteurs": [{"id": t["sector"]["id"], "label": labels.get(t["sector"]["id"], t["sector"]["nom"])} for t in _tours()]}
+
+
+@app.post("/api/admin/secteurs/{sector_id}/dons-sans-adresse", dependencies=[Depends(auth.require("dons"))])
+def admin_sans_adresse_add(sector_id: int, payload: DonSansAdresseIn, request: Request):
+    qui = _actor(request)[0]
+    don = _add_sans_adresse(sector_id, payload, qui, None)
+    _log(request, "don.sans_adresse", _sector_label(sector_id),
+         f"n° {don['numero']} · {_euros(don['montant_cents'])} {MODE_FR[don['mode']]} · "
+         f"{'déjà chez le trésorier' if payload.chez == 'tresorier' else 'chez l’équipe'}{' · ' + payload.note if payload.note else ''}")
+    return _sans_adresse_view(don, _sector_labels())
+
+
+@app.post("/api/equipe/secteurs/{sector_id}/dons-sans-adresse")
+def team_sans_adresse_add(sector_id: int, payload: DonSansAdresseIn, request: Request):
+    """Le responsable trouve de l'argent en plus dans sa caisse sans savoir de quelle maison il vient."""
+    if not (_suivi_enabled() and _flag("dons_actifs", False)):
+        raise HTTPException(status_code=403, detail="L'enregistrement des dons est désactivé")
+    _require_lead(request, sector_id, "L'argent en plus est saisi par le responsable du secteur")
+    person = auth.team_member(request)
+    payload.chez = "equipe"  # l'argent est dans la caisse de l'équipe : elle le remettra au trésorier
+    don = _add_sans_adresse(sector_id, payload, person["nom"] if person else _actor(request)[0], person["id"] if person else None)
+    _log(request, "don.sans_adresse", _sector_label(sector_id),
+         f"n° {don['numero']} · {_euros(don['montant_cents'])} {MODE_FR[don['mode']]}{' · ' + payload.note if payload.note else ''}")
+    return _sans_adresse_view(don, _sector_labels())
+
+
+@app.delete("/api/admin/dons-sans-adresse/{don_id}", dependencies=[Depends(auth.require("dons"))])
+def admin_sans_adresse_cancel(don_id: int, request: Request, motif: str = ""):
+    """Annule un don sans adresse (erreur de saisie) : il reste au registre ; s'il était déjà chez le trésorier,
+    la remise faite d'office est annulée avec lui."""
+    don = db.get_don(don_id)
+    if not don or don["sector_id"] == ANNEXE or don["address_id"] or don["annule_le"]:
+        raise HTTPException(status_code=404, detail="Don inconnu")
+    _check_open(don["annee"])
+    qui = _actor(request)[0]
+    motif = " ".join(motif.split())[:200] or "annulé sans motif"
+    db.cancel_don(don["id"], qui, motif)
+    if don["origine"] == SANS_ADRESSE[1]:
+        tag = f"Don sans adresse n° {don['numero']} "
+        for r in db.list_remises(don["annee"], don["sector_id"]):
+            if r["note"].startswith(tag):
+                db.cancel_remise(r["id"], qui)
+    _log(request, "don.suppression", f"{_sector_label(don['sector_id'])} · {SANS_ADRESSE_LABEL}",
          f"n° {don['numero']} · {_euros(don['montant_cents'])} {MODE_FR[don['mode']]} · motif : {motif}")
     return {"ok": True}
 

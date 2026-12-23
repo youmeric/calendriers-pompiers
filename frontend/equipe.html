@@ -263,6 +263,32 @@
     </form>
   </dialog>
 
+  <dialog id="plus-dialog" class="app-dialog" aria-labelledby="plus-title">
+    <form id="plus-form" method="dialog">
+      <h3 id="plus-title">Argent en plus</h3>
+      <p class="hint">Vous avez plus d'argent que les dons saisis et vous ne savez pas de quelle maison il vient ? Ajoutez-le ici : il compte dans le total du secteur et dans la caisse à remettre, sans valider de maison.</p>
+      <div class="field-row">
+        <label class="field">Montant (€)
+          <input id="plus-montant" type="text" inputmode="decimal" autocomplete="off" required />
+        </label>
+        <label class="field">Moyen
+          <select id="plus-mode"><option value="especes">Espèces</option><option value="cheque">Chèque</option></select>
+        </label>
+      </div>
+      <label class="field" id="plus-cheque-box" hidden>N° du chèque (facultatif)
+        <input id="plus-tx" type="text" maxlength="64" autocomplete="off" />
+      </label>
+      <label class="field">Remarque (facultatif)
+        <input id="plus-note" type="text" maxlength="200" autocomplete="off" placeholder="Trouvé en comptant la caisse…" />
+      </label>
+      <p id="plus-error" class="error-text" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close>Annuler</button>
+        <button type="submit" class="btn primary">Ajouter</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="t-snack" class="t-snack" hidden role="status" aria-live="polite"><span id="t-snack-text"></span><button id="t-snack-recu" type="button" hidden>🧾 Reçu</button><button id="t-snack-undo" type="button">Annuler</button></div>
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
