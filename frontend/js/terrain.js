@@ -181,6 +181,18 @@
     }
   }
 
+  /** Liste des maisons changée (maison ajoutée, corrigée, retirée) : on la recharge sans quitter le secteur. */
+  async function refreshAddresses() {
+    const id = T.cur.sector.id;
+    await loadSectors();
+    const item = T.sectors.find((x) => x.sector.id === id);
+    if (!item) { await reload(); return; }
+    T.cur = item;
+    T.addr = new Map(item.sector.addresses.map((a) => [a.id, a]));
+    await loadTracking();
+    renderAll();
+  }
+
   async function selectSector(item) {
     T.cur = item;
     storage.set(SECTOR_KEY, String(item.sector.id));
@@ -540,6 +552,21 @@
     return T.tr && !T.tr.readOnly;
   }
 
+  // Ce que l'admin permet aux équipes (réglages « Ce que les équipes peuvent faire » ; par défaut : tout, comme avant)
+  const DROITS_DEFAUT = { droit_maison: "valider", droit_correction: "valider", droit_vide: "valider", droit_entreprise: "valider",
+    droit_autre: "oui", droit_adresses_qui: "tous", droit_logements: "tous", droit_notes: "tous", droit_annuler_dons: "tous",
+    droit_remplacants: "oui", droit_avancement: "oui", droit_argent_plus: "oui" };
+  const SIG_DROIT = { manquante: "droit_maison", erreur: "droit_correction", vide: "droit_vide", entreprise: "droit_entreprise", autre: "droit_autre" };
+  const droit = (k) => ((T.me && T.me.droits) || {})[k] || DROITS_DEFAUT[k];
+  function may(k) {
+    if (T.me && T.me.admin) return true;
+    const v = droit(k);
+    return v !== "non" && !(v === "responsable" && !(T.tr && T.tr.lead));
+  }
+  const maySig = (type) => may("droit_adresses_qui") && may(SIG_DROIT[type]);
+  const sigDirect = (type) => !(T.me && T.me.admin) && droit(SIG_DROIT[type]) === "direct";
+  const mayCancelDon = () => !!(T.tr && T.tr.full) || droit("droit_annuler_dons") !== "responsable";
+
   // ---------------------------------------------------------------------------------------
   // Onglets
   // ---------------------------------------------------------------------------------------
@@ -732,6 +759,7 @@
   ];
 
   function renderMaisons() {
+    document.querySelectorAll(".t-missing").forEach((b) => { b.hidden = !canEdit() || !maySig("manquante"); });
     if (!T.cur) return;
     const addrs = T.cur.sector.addresses;
     const box = document.querySelector(".t-filters");
@@ -777,7 +805,7 @@
           <small>${label(d.address_id)}${d.logement ? ` · ${escapeHtml(unitNameOf(d.address_id, d.logement))}` : ""} · ${escapeHtml(d.personne_nom)} · ${escapeHtml(whenValid(d.created_at))}${d.tx_code ? ` · ${escapeHtml(d.tx_code)}` : ""}</small></span>
         ${editable ? `<span class="don-line-actions">
           ${d.statut === "attente" ? `<button type="button" class="btn small" data-act="ok">Payé</button><button type="button" class="btn small" data-act="echec">Non payé</button>` : ""}
-          ${receiptBtn(d)}<button type="button" class="icon-btn danger" data-act="delete" aria-label="Annuler ce don">✕</button></span>` : ""}
+          ${receiptBtn(d)}${mayCancelDon() ? `<button type="button" class="icon-btn danger" data-act="delete" aria-label="Annuler ce don">✕</button>` : ""}</span>` : ""}
       </div>`;
     let html = "";
     if (tr.full) {
@@ -792,7 +820,7 @@
           <span class="r-label">Caisse à remettre</span><strong>${euros(r.especes + r.cheques)}</strong>
           <small>${euros(r.especes)} en espèces · ${euros(r.cheques)} en chèques (${r.nb_cheques})</small>
           <button type="button" class="btn primary" data-action="caisse">Remettre la caisse</button>
-          <button type="button" class="btn small plus-btn" data-action="plus">＋ Argent en plus (maison inconnue)</button>
+          ${may("droit_argent_plus") ? `<button type="button" class="btn small plus-btn" data-action="plus">＋ Argent en plus (maison inconnue)</button>` : ""}
           ${c.remises.length ? `<div class="remises-mini">${c.remises.map((x) => `<div><span>${new Date(x.created_at).toLocaleDateString("fr-FR")} · à ${escapeHtml(x.recu_par)}</span>
             <b>${euros(x.especes + x.cheques)}</b> ${x.confirme_le ? `<span class="confirmed">✓ reçu</span>` : `<span class="hint">à confirmer</span>`}</div>`).join("")}</div>` : ""}
         </div>`;
@@ -825,12 +853,12 @@
     const when = whenText(e);
     let html = `<div class="r-card"><span class="r-label">Secteur ${escapeHtml(s.code)}</span><strong class="eq-sector">${escapeHtml(s.nom)}</strong>
         <p class="r-when-date">${escapeHtml(when)}</p>${e && e.note ? `<p class="r-note">${escapeHtml(e.note)}</p>` : ""}</div>`;
-    if (tr.lead && tr.equipe) {
+    if (tr.lead && tr.equipe && may("droit_avancement")) {
       html += `<div class="r-card"><span class="r-label">Avancement du secteur</span>
         <div class="seg">${Object.entries(C.STATUT_LABEL).map(([k, v]) => `<button type="button" class="seg-btn${tr.equipe.statut === k ? " active" : ""}" data-avancement="${k}">${v}</button>`).join("")}</div></div>`;
     }
     if (e) {
-      const canChange = tr.lead && tr.equipe === e;
+      const canChange = tr.lead && tr.equipe === e && may("droit_remplacants");
       const people = [...e.responsables.map((p) => member(p, "Responsable", false)), ...e.equipiers.map((p) => member(p, "Équipier", canChange))];
       html += `<div class="r-card"><span class="r-label">L'équipe</span>${people.join("") || `<p class="hint">Équipe pas encore constituée.</p>`}
         ${canChange ? `<button type="button" class="btn eq-add" data-action="add-member">+ Ajouter un équipier</button>` : ""}</div>`;
@@ -1313,14 +1341,19 @@
     $("tf-units").innerHTML = lg ? Array.from({ length: lg.n }, (_, i) => {
       const u = lg.units[String(i + 1)] || {};
       return `<div class="unit-row${u.status ? ` st-${u.status}` : ""}" data-unit="${i + 1}">
-        <span class="unit-name"><span>${escapeHtml(unitName(lg, i + 1))}${canEdit() ? ` <button type="button" class="unit-edit" data-unit-rename aria-label="Renommer ${escapeHtml(unitName(lg, i + 1))}" title="Renommer (n° d'appartement, étage…)">✏️</button>` : ""}</span><small>${u.status ? `${STATUS[u.status].label} ${escapeHtml(whenValid(u.updated_at))}${u.par ? ` · ${escapeHtml(u.par)}` : ""}${u.pending ? " · 📴" : ""}` : "à faire"}</small></span>
+        <span class="unit-name"><span>${escapeHtml(unitName(lg, i + 1))}${canEdit() && may("droit_logements") ? ` <button type="button" class="unit-edit" data-unit-rename aria-label="Renommer ${escapeHtml(unitName(lg, i + 1))}" title="Renommer (n° d'appartement, étage…)">✏️</button>` : ""}</span><small>${u.status ? `${STATUS[u.status].label} ${escapeHtml(whenValid(u.updated_at))}${u.par ? ` · ${escapeHtml(u.par)}` : ""}${u.pending ? " · 📴" : ""}` : "à faire"}</small></span>
         ${canEdit() ? `${Object.entries(STATUS).map(([k, v]) => `<button type="button" class="t-st ${k}${u.status === k ? " active" : ""}" data-unit-status="${k}" aria-label="${v.label} : ${escapeHtml(unitName(lg, i + 1))}">${v.icon}</button>`).join("")}
         ${T.tr.donsActive ? `<button type="button" class="t-st don" data-unit-don aria-label="Don : ${escapeHtml(unitName(lg, i + 1))}">€</button>` : ""}` : ""}
       </div>`;
-    }).join("") + (canEdit() ? `<button type="button" class="btn small unit-add" data-unit-add>+ Ajouter un logement</button>` : "") : "";
-    $("tf-bld").hidden = !canEdit();
+    }).join("") + (canEdit() && may("droit_logements") ? `<button type="button" class="btn small unit-add" data-unit-add>+ Ajouter un logement</button>` : "") : "";
+    $("tf-bld").hidden = !canEdit() || !may("droit_logements");
+    $("tf-sig").hidden = !canEdit() || !["vide", "erreur", "entreprise", "autre"].some(maySig);
     $("tf-bld").textContent = lg ? `🏢 Modifier le nombre de logements (${lg.n})` : "🏢 C'est un immeuble ? Indiquer le nombre de logements";
-    $("tf-note-box").hidden = !canEdit();
+    // notes : modifiables si l'admin le permet ; sinon lues seulement (et cachées s'il n'y en a pas)
+    const noteOk = may("droit_notes");
+    $("tf-note-box").hidden = !canEdit() || (!noteOk && !noteOf(a));
+    $("tf-note").readOnly = !noteOk;
+    $("tf-note-chips").hidden = !noteOk;
     // fiche rafraîchie pendant qu'on tape (statut, logement…) : la note en cours d'écriture est gardée
     const typing = $("t-fiche").open && ficheAddr === a && cleanNote($("tf-note").value) !== noteOf(a);
     if (!typing) $("tf-note").value = noteOf(a);
@@ -1389,7 +1422,7 @@
   // d'elle-même, sans avoir à appuyer sur « Enregistrer la note »
   $("t-fiche").addEventListener("close", () => {
     const a = ficheAddr;
-    if (!a || !canEdit() || $("tf-note-box").hidden) return;
+    if (!a || !canEdit() || $("tf-note-box").hidden || !may("droit_notes")) return;
     if (cleanNote($("tf-note").value) !== noteOf(a)) saveNote(a, $("tf-note").value);
   });
   $("tf-note").addEventListener("input", noteChanged);
@@ -1436,17 +1469,20 @@
     sigCtx = ctx;
     const missing = ctx.type === "manquante";
     $("sig-title").textContent = missing ? "Maison manquante" : "Signaler un problème";
-    $("sig-address").textContent = missing ? "Elle sera ajoutée à la liste après vérification par l'administrateur." : ctx.a.label;
+    $("sig-address").textContent = missing ? (sigDirect("manquante") ? "Elle sera ajoutée tout de suite à la liste." : "Elle sera ajoutée à la liste après vérification par l'administrateur.") : ctx.a.label;
     $("sig-types").hidden = missing;
-    $("sig-new").hidden = !missing;
-    sigDialog.querySelector('input[name="sig-type"][value="vide"]').checked = true;
-    $("sig-type-ent").hidden = !missing && !!ctx.a.entreprise; // déjà dans la tournée des entreprises
+    // seulement les signalements que l'admin permet
+    sigDialog.querySelectorAll('input[name="sig-type"]').forEach((r) => { r.closest("label").hidden = !maySig(r.value); });
+    $("sig-type-ent").hidden = !maySig("entreprise") || (!missing && !!ctx.a.entreprise); // déjà dans la tournée des entreprises
+    const first = [...sigDialog.querySelectorAll('input[name="sig-type"]')].find((r) => !r.closest("label").hidden);
+    if (first) first.checked = true;
     $("sig-ent-box").checked = false;
     $("sig-ent-nom").value = "";
     refreshSigEnt();
-    $("sig-numero").value = "";
-    $("sig-voie").value = ctx.voie || "";
+    $("sig-numero").value = missing ? "" : [ctx.a.numero, ctx.a.rep].filter(Boolean).join(" ");
+    $("sig-voie").value = missing ? ctx.voie || "" : ctx.a.nom_voie || ctx.a.lieu_dit || "";
     $("sig-note").value = "";
+    refreshSigType();
     $("sig-error").hidden = true;
     sigDialog.showModal();
   }
@@ -1461,13 +1497,27 @@
     $("sig-ent-check").hidden = sigCtx.type !== "manquante";
     $("sig-ent-field").hidden = !sigIsEnt();
   }
-  sigDialog.querySelectorAll('input[name="sig-type"]').forEach((r) => r.addEventListener("change", refreshSigEnt));
+  const sigType = () => (sigCtx.type === "manquante" ? "manquante" : (sigDialog.querySelector('input[name="sig-type"]:checked') || {}).value);
+  /** Numéro et rue : pour une maison manquante, ou la bonne adresse quand elle est fausse ; texte selon le réglage de l'admin. */
+  function refreshSigType() {
+    const t = sigType();
+    $("sig-new").hidden = t !== "manquante" && t !== "erreur";
+    $("sig-new-hint").hidden = t !== "erreur";
+    $("sig-foot").textContent = sigDirect(t)
+      ? { manquante: "La maison est ajoutée tout de suite à la liste (l'administrateur peut revenir dessus).",
+        erreur: "L'adresse est corrigée tout de suite (l'administrateur peut revenir dessus).",
+        vide: "La maison est retirée tout de suite de la liste (l'administrateur peut revenir dessus).",
+        entreprise: "Elle passe tout de suite dans la tournée des entreprises." }[t]
+      : "L'administrateur vérifie et corrige la liste des maisons pour la suite.";
+  }
+  sigDialog.querySelectorAll('input[name="sig-type"]').forEach((r) => r.addEventListener("change", () => { refreshSigEnt(); refreshSigType(); }));
   $("sig-ent-box").addEventListener("change", refreshSigEnt);
 
   $("tf-sig").addEventListener("click", () => { $("t-fiche").close(); openSig({ type: null, a: ficheAddr }); });
 
   $("sig-form").addEventListener("submit", async (e) => {
     e.preventDefault();
+    let applied = null;
     const missing = sigCtx.type === "manquante";
     const body = {
       slug: missing ? slugNear(sigCtx.lat, sigCtx.lon) : slugOf(sigCtx.a),
@@ -1476,6 +1526,12 @@
     };
     if (missing) Object.assign(body, { sector_id: T.cur.sector.id, lat: sigCtx.lat, lon: sigCtx.lon, numero: $("sig-numero").value.trim(), nom_voie: $("sig-voie").value.trim() });
     else Object.assign(body, { address_id: sigCtx.a.id, sector_id: T.cur.sector.id });
+    if (body.type === "erreur") {
+      // bonne adresse proposée (seulement si l'équipe l'a changée)
+      const num = $("sig-numero").value.trim();
+      const voie = $("sig-voie").value.trim();
+      if (num !== [sigCtx.a.numero, sigCtx.a.rep].filter(Boolean).join(" ") || voie !== (sigCtx.a.nom_voie || sigCtx.a.lieu_dit || "")) Object.assign(body, { numero: num, nom_voie: voie });
+    }
     if (sigIsEnt()) body.entreprise = $("sig-ent-nom").value.trim();
     const keep = () => {
       enqueue({ kind: "sig", slug: body.slug, body, at: new Date().toISOString() });
@@ -1485,8 +1541,11 @@
     else {
       try {
         const sig = await postJSON("/api/equipe/signalements", body);
-        T.tr.signalements = [...(T.tr.signalements || []), sig];
-        patchRaw((t) => { t.signalements = [...(t.signalements || []), sig]; });
+        if (sig.applique) applied = sig.applique;
+        else {
+          T.tr.signalements = [...(T.tr.signalements || []), sig];
+          patchRaw((t) => { t.signalements = [...(t.signalements || []), sig]; });
+        }
       } catch (err) {
         if (!isNetErr(err)) { $("sig-error").textContent = err.message; $("sig-error").hidden = false; return; }
         keep();
@@ -1495,6 +1554,12 @@
     }
     sigDialog.close();
     stopPlacing();
+    if (applied) {
+      showToast({ ajouter: "Maison ajoutée à la liste ✓", corriger: "Adresse corrigée ✓", exclure: "Maison retirée de la liste ✓",
+        entreprise: "Passée dans la tournée des entreprises ✓" }[applied] || "C'est fait ✓");
+      await refreshAddresses().catch(() => reload());
+      return;
+    }
     showToast("Merci, c'est signalé ✓");
     renderMaisons();
     drawMap();
@@ -1502,7 +1567,7 @@
   sigDialog.addEventListener("close", stopPlacing);
 
   function startPlacing() {
-    if (!T.tr) return;
+    if (!T.tr || !maySig("manquante")) return;
     goTab("carte");
     T.placing = true;
     $("t-placing").hidden = false;
@@ -1652,7 +1717,7 @@
     $("don-existing").innerHTML = list.map((d) => `<div class="don-line" data-id="${d.id}">
         <span><b>${d.montant !== undefined ? euros(d.montant) : "Don"}</b> ${MODE_LABEL[d.mode]} ${d.pending ? "📴 à envoyer" : d.statut === "ok" ? "✓" : d.statut === "attente" ? "⏳ en attente" : "✕ échoué"}<small>${d.logement ? `${escapeHtml(unitNameOf(d.address_id, d.logement))} · ` : ""}${escapeHtml(d.personne_nom)} · ${escapeHtml(whenValid(d.created_at))}</small></span>
         ${T.tr.full || d.mine ? `<span class="don-line-actions">${d.statut === "attente" ? `<button type="button" class="btn small" data-act="ok">Payé</button><button type="button" class="btn small" data-act="echec">Non payé</button>` : ""}
-          ${receiptBtn(d)}<button type="button" class="icon-btn danger" data-act="delete" aria-label="Annuler ce don">✕</button></span>` : ""}
+          ${receiptBtn(d)}${mayCancelDon() ? `<button type="button" class="icon-btn danger" data-act="delete" aria-label="Annuler ce don">✕</button>` : ""}</span>` : ""}
       </div>`).join("") + otherDons(donCtx.a.id).map((d) => `<div class="don-line other">
         <span><b>${d.montant !== undefined ? euros(d.montant) : "Don"}</b> ${MODE_LABEL[d.mode]} ${d.statut === "ok" ? "✓" : "⏳ en attente"}<small>Reçu par l'équipe ${escapeHtml(d.secteur)} avant le changement de secteur · ${d.logement ? `${escapeHtml(unitNameOf(d.address_id, d.logement))} · ` : ""}${escapeHtml(d.personne_nom)} · ${escapeHtml(whenValid(d.created_at))} — dans sa caisse, pas la vôtre</small></span>
       </div>`).join("");

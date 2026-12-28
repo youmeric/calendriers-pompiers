@@ -1001,7 +1001,7 @@ def delete_entreprise(commune_slug: str, address_id: str) -> None:
 
 
 SIGNAL_TYPES = ("manquante", "vide", "erreur", "entreprise", "autre")
-SIGNAL_STATUTS = ("nouveau", "traite", "ignore")
+SIGNAL_STATUTS = ("nouveau", "traite", "ignore", "auto")  # auto : appliqué tout de suite (réglage de l'admin)
 _SIG_COLS = ("id", "commune_slug", "sector_id", "type", "address_id", "lat", "lon", "numero", "nom_voie", "note",
              "personne_nom", "statut", "created_at", "traite_le", "entreprise")
 
@@ -1036,6 +1036,13 @@ def list_signalements(sector_id: int | None = None, open_only: bool = False) -> 
     with get_conn() as conn:
         rows = conn.execute(sql + " ORDER BY CASE statut WHEN 'nouveau' THEN 0 ELSE 1 END, id DESC", args).fetchall()
     return [dict(zip(_SIG_COLS, r)) for r in rows]
+
+
+def set_signalement_address(sig_id: int, address_id: str) -> None:
+    """Maison manquante ajoutée : le signalement garde l'adresse créée (pour pouvoir revenir dessus)."""
+    with get_conn() as conn:
+        conn.execute("UPDATE signalements SET address_id = ? WHERE id = ?", (address_id, sig_id))
+        conn.commit()
 
 
 def set_signalement_statut(sig_id: int, statut: str) -> dict | None:

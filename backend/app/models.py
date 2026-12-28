@@ -175,6 +175,19 @@ class SettingsIn(BaseModel):
     caserne_couleur: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
     # pourcentage d'avancement : maisons passées (avec les absents à repasser), terminées (faites + refus) ou faites seulement
     avancement: Literal["passees", "terminees", "faites"] | None = None
+    # ce que les équipes peuvent faire (non / proposé à l'admin / appliqué tout de suite ; tous / responsable)
+    droit_maison: Literal["non", "valider", "direct"] | None = None
+    droit_correction: Literal["non", "valider", "direct"] | None = None
+    droit_vide: Literal["non", "valider", "direct"] | None = None
+    droit_entreprise: Literal["non", "valider", "direct"] | None = None
+    droit_autre: Literal["non", "oui"] | None = None
+    droit_adresses_qui: Literal["tous", "responsable"] | None = None
+    droit_logements: Literal["non", "tous", "responsable"] | None = None
+    droit_notes: Literal["non", "tous", "responsable"] | None = None
+    droit_annuler_dons: Literal["tous", "responsable"] | None = None
+    droit_remplacants: Literal["non", "oui"] | None = None
+    droit_avancement: Literal["non", "oui"] | None = None
+    droit_argent_plus: Literal["non", "oui"] | None = None
     # copie chiffrée hors du serveur
     offsite_mode: Literal["", "webdav", "dossier"] | None = None
     offsite_url: str | None = Field(default=None, max_length=300)
@@ -463,7 +476,7 @@ class SignalementIn(BaseModel):
 
 
 class SignalementActionIn(BaseModel):
-    action: Literal["ajouter", "exclure", "corriger", "entreprise", "traite", "ignore", "rouvrir"]
+    action: Literal["ajouter", "exclure", "corriger", "entreprise", "traite", "ignore", "rouvrir", "defaire"]
     numero: str = Field(default="", max_length=20)
     nom_voie: str = Field(default="", max_length=120)
     entreprise: str | None = Field(default=None, max_length=120)  # nom (ajout à la tournée des entreprises)

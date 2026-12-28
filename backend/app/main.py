@@ -355,6 +355,39 @@ def _flag(key: str, default: bool) -> bool:
     return db.get_setting(key, "1" if default else "0") == "1"
 
 
+# ---- ce que les équipes peuvent faire (réglé par l'admin ; par défaut : comme avant) ----
+DROITS_DEFAUT = {
+    "droit_maison": "valider",       # maison manquante placée sur la carte : non / proposée à l'admin / ajoutée tout de suite
+    "droit_correction": "valider",   # numéro ou rue faux : non / proposée / corrigée tout de suite
+    "droit_vide": "valider",         # maison vide, démolie : non / proposée / retirée de la liste tout de suite
+    "droit_entreprise": "valider",   # c'est une entreprise : non / proposée / passée tout de suite dans la tournée des entreprises
+    "droit_autre": "oui",            # « autre problème »
+    "droit_adresses_qui": "tous",    # qui peut faire tout cela : toute l'équipe / le responsable seulement
+    "droit_logements": "tous",       # immeubles (nombre de logements) : personne / toute l'équipe / le responsable
+    "droit_notes": "tous",           # notes sur les maisons
+    "droit_annuler_dons": "tous",    # annuler un don : chacun les siens (et le responsable tous) / le responsable seulement
+    "droit_remplacants": "oui",      # le responsable ajoute ou retire des équipiers
+    "droit_avancement": "oui",       # le responsable indique l'avancement du secteur
+    "droit_argent_plus": "oui",      # le responsable ajoute de l'argent en plus, sans maison
+}
+SIG_DROIT = {"manquante": "droit_maison", "erreur": "droit_correction", "vide": "droit_vide",
+             "entreprise": "droit_entreprise", "autre": "droit_autre"}
+
+
+def _droits() -> dict[str, str]:
+    return {k: db.get_setting(k, "") or d for k, d in DROITS_DEFAUT.items()}
+
+
+def _check_droit(request: Request, key: str, role: str | None, detail: str) -> str:
+    """Refuse le geste si l'admin ne le permet pas (à personne, ou seulement au responsable). L'admin passe toujours."""
+    v = db.get_setting(key, "") or DROITS_DEFAUT[key]
+    if role == "admin" or auth.is_admin(request):
+        return v
+    if v == "non" or (v == "responsable" and role == "equipier"):
+        raise HTTPException(status_code=403, detail=detail)
+    return v
+
+
 def _public_teams() -> dict[int, dict]:
     """Équipes telles que montrées au public (sans téléphone sauf si l'admin l'a permis)."""
     if not _flag("equipes_public", True):
@@ -668,6 +701,7 @@ def team_me(request: Request):
         "sumup": _sumup_config(),
         "recus": _flag("recus_actifs", True),
         "avancement": _avancement(),
+        "droits": _droits(),
     }
 
 
@@ -768,6 +802,7 @@ def _unit_name(slug: str, address_id: str, logement: int) -> str:
 def team_set_units(payload: LogementsIn, request: Request):
     """Indique qu'une adresse est un immeuble de N logements (1 = maison individuelle)."""
     sector_id, _ = _sector_for_action(request, payload.slug, payload.address_id, payload.sector_id, payload.fait_le)
+    _check_droit(request, "droit_logements", _role(request, sector_id), "L'administrateur n'a pas permis de changer le nombre de logements")
     before = db.get_units(payload.slug).get(payload.address_id, 1)
     db.set_units(payload.slug, payload.address_id, payload.logements)
     old_labels = db.get_unit_labels(payload.slug).get(payload.address_id, {})
@@ -857,6 +892,7 @@ def team_don_statut(don_id: int, payload: DonStatutIn, request: Request):
 def team_delete_don(don_id: int, request: Request, motif: str = ""):
     """Annule un don (erreur de saisie…) : il ne compte plus mais reste dans le registre, avec le motif."""
     don = _don_for_edit(request, don_id)
+    _check_droit(request, "droit_annuler_dons", _role(request, don["sector_id"]), "Seul le responsable du secteur peut annuler un don")
     motif = " ".join(motif.split())[:200] or "annulé sans motif"
     db.cancel_don(don["id"], _actor(request)[0], motif)
     _log(request, "don.suppression", f"{_sector_label(don['sector_id'])} · {_addr_label(don['commune_slug'], don['address_id'])}",
@@ -955,6 +991,7 @@ def team_set_note(payload: NoteIn, request: Request):
     if not _suivi_enabled():
         raise HTTPException(status_code=403, detail="Le suivi des adresses est désactivé")
     sector_id, _ = _sector_for_action(request, payload.slug, payload.address_id, payload.sector_id, payload.fait_le)
+    _check_droit(request, "droit_notes", _role(request, sector_id), "L'administrateur n'a pas permis de modifier les notes")
     _log(request, "note", f"{_sector_label(sector_id)} · {_addr_label(payload.slug, payload.address_id)}", payload.note or "note effacée")
     return {"note": db.set_note(payload.slug, payload.address_id, payload.note, _person_name(request))}
 
@@ -971,11 +1008,27 @@ def team_report(payload: SignalementIn, request: Request):
         sector_id = payload.sector_id
         if sector_id not in {s["id"] for s in db.list_sectors(payload.slug)}:
             raise HTTPException(status_code=404, detail="Secteur inconnu")
-        _require_role(request, sector_id)
+        role = _require_role(request, sector_id)
     else:
         sector_id, _ = _sector_for_action(request, payload.slug, payload.address_id, payload.sector_id, payload.fait_le)
+        role = _role(request, sector_id)
+    _check_droit(request, "droit_adresses_qui", role, "Seul le responsable du secteur peut signaler un problème d'adresse")
+    mode = _check_droit(request, SIG_DROIT[payload.type], role, "L'administrateur n'a pas permis ce signalement")
     sig = db.add_signalement({**payload.model_dump(exclude={"slug", "sector_id", "fait_le"}), "commune_slug": payload.slug,
                               "sector_id": sector_id, "personne_nom": _person_name(request)})
+    if mode == "direct" and not auth.is_admin(request):
+        # l'admin a choisi d'appliquer ces signalements tout de suite (il peut toujours revenir dessus)
+        action = {"manquante": "ajouter", "erreur": "corriger", "vide": "exclure", "entreprise": "entreprise"}[payload.type]
+        if action in ("ajouter", "corriger") and not payload.nom_voie:
+            action = None  # sans rue ni lieu-dit : l'admin complète
+        if action:
+            added = _apply_sig(request, sig, action, payload.numero, payload.nom_voie, payload.entreprise)
+            if added:
+                db.set_signalement_address(sig["id"], added)
+            sig = db.set_signalement_statut(sig["id"], "auto")
+            _log(request, "signalement", f"{_sector_label(sector_id)} · {_sig_where(sig, payload.numero, payload.nom_voie)}",
+                 f"{payload.type} appliqué tout de suite ({AUTO_FR[action]})" + (f" · {payload.note}" if payload.note else ""))
+            return {**_sig_view(sig), "applique": action, "adresse_ajoutee": added}
     where = _addr_label(payload.slug, payload.address_id) if payload.address_id else " ".join(x for x in (payload.numero, payload.nom_voie) if x) or "position sur la carte"
     _log(request, "signalement", f"{_sector_label(sector_id)} · {where}", f"{payload.type}"
          + (f" · entreprise « {payload.entreprise} »" if payload.entreprise else " · entreprise" if payload.entreprise is not None else "")
@@ -1007,36 +1060,60 @@ def admin_reports():
     return {"signalements": out}
 
 
+AUTO_FR = {"ajouter": "maison ajoutée", "corriger": "adresse corrigée", "exclure": "adresse retirée de la liste",
+           "entreprise": "passée dans la tournée des entreprises"}
+
+
+def _sig_where(sig: dict, numero: str = "", nom_voie: str = "") -> str:
+    if sig["address_id"]:
+        return _addr_label(sig["commune_slug"], sig["address_id"])
+    return " ".join(x for x in (numero or sig["numero"], nom_voie or sig["nom_voie"]) if x) or "position sur la carte"
+
+
+def _apply_sig(request: Request, sig: dict, action: str, numero: str, nom_voie: str, entreprise: str | None) -> str | None:
+    """Applique un signalement (par l'admin, ou tout de suite si l'admin l'a permis) ; renvoie l'adresse ajoutée."""
+    added = None
+    if action == "ajouter":
+        if sig["type"] != "manquante":
+            raise HTTPException(status_code=409, detail="Seule une maison manquante peut être ajoutée")
+        _load_commune(sig["commune_slug"])
+        added = db.add_address(sig["commune_slug"], numero or sig["numero"], nom_voie or sig["nom_voie"], sig["lat"], sig["lon"])
+        nom = entreprise if entreprise is not None else sig["entreprise"]
+        if nom is not None:  # maison manquante signalée comme entreprise : directement dans la tournée des entreprises
+            _set_entreprise(request, sig["commune_slug"], added, nom)
+    elif action == "entreprise":
+        if not sig["address_id"]:
+            raise HTTPException(status_code=409, detail="Aucune adresse")
+        _set_entreprise(request, sig["commune_slug"], sig["address_id"], entreprise if entreprise is not None else (sig["entreprise"] or ""))
+    elif action == "corriger":
+        if not sig["address_id"]:
+            raise HTTPException(status_code=409, detail="Aucune adresse à corriger")
+        if not nom_voie:
+            raise HTTPException(status_code=422, detail="Indiquez la rue ou le lieu-dit")
+        _correct_address(request, sig["commune_slug"], sig["address_id"], numero, nom_voie)
+    elif action == "exclure":
+        if not sig["address_id"]:
+            raise HTTPException(status_code=409, detail="Aucune adresse à exclure")
+        db.set_excluded(sig["commune_slug"], [sig["address_id"]], True)
+    return added
+
+
 @app.post("/api/admin/signalements/{sig_id}", dependencies=[Depends(auth.require("suivi"))])
 def admin_handle_report(sig_id: int, payload: SignalementActionIn, request: Request):
     sig = db.get_signalement(sig_id)
     if not sig:
         raise HTTPException(status_code=404, detail="Signalement inconnu")
-    added = None
-    if payload.action == "ajouter":
-        if sig["type"] != "manquante":
-            raise HTTPException(status_code=409, detail="Seule une maison manquante peut être ajoutée")
-        _load_commune(sig["commune_slug"])
-        added = db.add_address(sig["commune_slug"], payload.numero or sig["numero"], payload.nom_voie or sig["nom_voie"],
-                               sig["lat"], sig["lon"])
-        nom = payload.entreprise if payload.entreprise is not None else sig["entreprise"]
-        if nom is not None:  # maison manquante signalée comme entreprise : directement dans la tournée des entreprises
-            _set_entreprise(request, sig["commune_slug"], added, nom)
-    elif payload.action == "entreprise":
-        if not sig["address_id"]:
-            raise HTTPException(status_code=409, detail="Aucune adresse")
-        _set_entreprise(request, sig["commune_slug"], sig["address_id"],
-                        payload.entreprise if payload.entreprise is not None else (sig["entreprise"] or ""))
-    elif payload.action == "corriger":
-        if not sig["address_id"]:
-            raise HTTPException(status_code=409, detail="Aucune adresse à corriger")
-        if not payload.nom_voie:
-            raise HTTPException(status_code=422, detail="Indiquez la rue ou le lieu-dit")
-        _correct_address(request, sig["commune_slug"], sig["address_id"], payload.numero, payload.nom_voie)
-    elif payload.action == "exclure":
-        if not sig["address_id"]:
-            raise HTTPException(status_code=409, detail="Aucune adresse à exclure")
-        db.set_excluded(sig["commune_slug"], [sig["address_id"]], True)
+    if payload.action == "defaire":
+        # revenir sur un signalement appliqué tout de suite : maison ajoutée → retirée, maison retirée → remise
+        if sig["statut"] != "auto" or sig["type"] not in ("manquante", "vide") or not sig["address_id"]:
+            raise HTTPException(status_code=409, detail="Rien à défaire : corrigez dans l'onglet Secteurs")
+        db.set_excluded(sig["commune_slug"], [sig["address_id"]], sig["type"] == "manquante")
+        _log(request, "signalement.traite", f"{_sector_label(sig['sector_id'])} · {_sig_where(sig)}",
+             f"{'maison ajoutée retirée' if sig['type'] == 'manquante' else 'maison remise dans la liste'} (signalé par {sig['personne_nom']})")
+        return {**_sig_view(db.set_signalement_statut(sig_id, "ignore")), "adresse_ajoutee": None}
+    if sig["statut"] == "auto" and payload.action == "rouvrir":
+        raise HTTPException(status_code=409, detail="Déjà appliqué : utilisez « Défaire » ou l'onglet Secteurs")
+    added = _apply_sig(request, sig, payload.action, payload.numero, payload.nom_voie, payload.entreprise)
     statut = {"rouvrir": "nouveau", "ignore": "ignore"}.get(payload.action, "traite")
     where = _addr_label(sig["commune_slug"], sig["address_id"]) if sig["address_id"] else " ".join(x for x in (payload.numero or sig["numero"], payload.nom_voie or sig["nom_voie"]) if x)
     _log(request, "signalement.traite", f"{_sector_label(sig['sector_id'])} · {where}",
@@ -1195,7 +1272,8 @@ def _require_lead(request: Request, sector_id: int, detail: str = "La caisse est
 @app.post("/api/equipe/secteurs/{sector_id}/avancement")
 def team_sector_progress(sector_id: int, payload: AvancementIn, request: Request):
     """Le responsable indique où en est son secteur (à faire / en cours / terminé)."""
-    _require_lead(request, sector_id)
+    role = _require_lead(request, sector_id)
+    _check_droit(request, "droit_avancement", role, "L'administrateur indique lui-même l'avancement des secteurs")
     db.set_sector_statut(sector_id, payload.statut)
     _log(request, "avancement", _sector_label(sector_id), STATUT_FR.get(payload.statut, payload.statut))
     return _team_view(sector_id)
@@ -1233,7 +1311,8 @@ def team_people(sector_id: int, request: Request):
 @app.post("/api/equipe/secteurs/{sector_id}/equipiers")
 def team_add_member(sector_id: int, payload: RenfortIn, request: Request):
     """Le responsable ajoute un équipier (remplaçant d'un absent, renfort…)."""
-    _require_lead(request, sector_id, TEAM_LEAD_ONLY)
+    role = _require_lead(request, sector_id, TEAM_LEAD_ONLY)
+    _check_droit(request, "droit_remplacants", role, "L'administrateur compose lui-même les équipes")
     if sector_id not in db.existing_sector_ids():
         raise HTTPException(status_code=404, detail="Secteur inconnu")
     if payload.personne is not None:
@@ -1255,7 +1334,8 @@ def team_add_member(sector_id: int, payload: RenfortIn, request: Request):
 @app.delete("/api/equipe/secteurs/{sector_id}/equipiers/{personne_id}")
 def team_remove_member(sector_id: int, personne_id: int, request: Request):
     """Le responsable retire un équipier (absent) ; les responsables restent gérés par l'admin."""
-    _require_lead(request, sector_id, TEAM_LEAD_ONLY)
+    role = _require_lead(request, sector_id, TEAM_LEAD_ONLY)
+    _check_droit(request, "droit_remplacants", role, "L'administrateur compose lui-même les équipes")
     if not db.remove_member(sector_id, personne_id, "equipier"):
         raise HTTPException(status_code=404, detail="Cet équipier n'est pas dans l'équipe")
     gone = db.get_personne(personne_id)
@@ -1482,12 +1562,13 @@ def _sector_label(sector_id: int | None) -> str:
     return _sector_labels().get(sector_id, f"secteur {sector_id}") if sector_id else ""
 
 
-PUBLIC_SETTINGS = ("suivi_adresses", "annee", "equipes_public", "telephones_public", "dons_actifs", "sumup_actif", "avancement")
+PUBLIC_SETTINGS = ("suivi_adresses", "annee", "equipes_public", "telephones_public", "dons_actifs", "sumup_actif", "avancement", *DROITS_DEFAUT)
 SETTING_PERMS = {  # qui peut changer quoi
     "equipes_public": ("reglages", "equipes"), "telephones_public": ("reglages", "equipes"),
     "whatsapp_bot_url": ("reglages", "equipes"), "whatsapp_bot_key": ("reglages", "equipes"),
     "whatsapp_message": ("reglages", "equipes"),
     "avancement": ("reglages", "suivi"),
+    **{k: ("reglages", "equipes") for k in DROITS_DEFAUT},
     "asso_nom": ("reglages", "dons"), "asso_adresse": ("reglages", "dons"), "asso_siret": ("reglages", "dons"),
 }
 
@@ -1512,6 +1593,7 @@ def admin_get_settings(request: Request):
             "caserne_nom": _branding()["nom"], "caserne_couleur": _branding()["couleur"],
             "caserne_logo": _branding()["logo"], "caserne_logo_perso": _branding()["logo_perso"],
             "avancement": _avancement(),
+            **_droits(),
             "purge_derniere": json.loads(db.get_setting("purge_derniere", "") or "null"),
             # copie hors du serveur : les mots de passe ne sont jamais renvoyés
             "offsite_mode": db.get_setting("offsite_mode", "") or "", "offsite_url": db.get_setting("offsite_url", "") or "",
@@ -1553,7 +1635,7 @@ def admin_save_settings(payload: SettingsIn, request: Request):
             db.set_setting(key, "1" if value else "0")
     for key in ("sumup_affiliate_key", "sumup_app_id", "whatsapp_bot_url", "whatsapp_bot_key", "asso_nom", "asso_adresse", "asso_siret",
                 "editeur", "contact_email", "contact_tel", "hebergeur", "offsite_mode", "offsite_url", "offsite_user",
-                "offsite_password", "offsite_dossier", "offsite_passphrase", "avancement", "caserne_couleur"):
+                "offsite_password", "offsite_dossier", "offsite_passphrase", "avancement", "caserne_couleur", *DROITS_DEFAUT):
         value = getattr(payload, key)
         if value is not None:
             db.set_setting(key, value)
@@ -2460,7 +2542,8 @@ def team_sans_adresse_add(sector_id: int, payload: DonSansAdresseIn, request: Re
     """Le responsable trouve de l'argent en plus dans sa caisse sans savoir de quelle maison il vient."""
     if not (_suivi_enabled() and _flag("dons_actifs", False)):
         raise HTTPException(status_code=403, detail="L'enregistrement des dons est désactivé")
-    _require_lead(request, sector_id, "L'argent en plus est saisi par le responsable du secteur")
+    role = _require_lead(request, sector_id, "L'argent en plus est saisi par le responsable du secteur")
+    _check_droit(request, "droit_argent_plus", role, "L'administrateur n'a pas permis d'ajouter de l'argent sans maison : voyez le trésorier")
     person = auth.team_member(request)
     payload.chez = "equipe"  # l'argent est dans la caisse de l'équipe : elle le remettra au trésorier
     don = _add_sans_adresse(sector_id, payload, person["nom"] if person else _actor(request)[0], person["id"] if person else None)

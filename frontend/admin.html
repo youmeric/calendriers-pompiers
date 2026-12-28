@@ -484,6 +484,39 @@
           <label class="set-field">Hébergeur (nom, adresse)<input data-setting="hebergeur" placeholder="Serveur de l'amicale, … / ou nom de l'hébergeur" /></label>
         </details>
       </section>
+      <section class="settings-card droits-card" id="droits-card">
+        <h3 class="panel-title">Ce que les équipes peuvent faire</h3>
+        <p class="hint">Sur le terrain, les équipes signalent ce qui ne va pas dans la liste des maisons. Choisissez pour chaque cas : <b>proposé</b> (vous validez dans l'onglet Suivi, rubrique Signalements), <b>appliqué tout de suite</b> (vous pouvez toujours revenir dessus) ou <b>interdit</b> (le bouton disparaît de l'appli). L'admin peut toujours tout faire.</p>
+        <div class="set-group droits-group">
+          <h4 class="droits-title">🏠 Liste des maisons</h4>
+          <label class="droit-row"><span><b>Maison qui manque</b><small>l'équipe la place sur la carte</small></span>
+            <select data-setting="droit_maison"><option value="valider">Proposé, je valide</option><option value="direct">Ajoutée tout de suite</option><option value="non">Interdit</option></select></label>
+          <label class="droit-row"><span><b>Numéro ou rue faux</b><small>l'équipe indique la bonne adresse</small></span>
+            <select data-setting="droit_correction"><option value="valider">Proposé, je valide</option><option value="direct">Corrigé tout de suite</option><option value="non">Interdit</option></select></label>
+          <label class="droit-row"><span><b>Maison vide ou démolie</b><small>pas une habitation</small></span>
+            <select data-setting="droit_vide"><option value="valider">Proposé, je valide</option><option value="direct">Retirée tout de suite</option><option value="non">Interdit</option></select></label>
+          <label class="droit-row"><span><b>C'est une entreprise</b><small>à passer dans la tournée des entreprises</small></span>
+            <select data-setting="droit_entreprise"><option value="valider">Proposé, je valide</option><option value="direct">Déplacée tout de suite</option><option value="non">Interdit</option></select></label>
+          <label class="droit-row"><span><b>Autre problème</b><small>signalement libre</small></span>
+            <select data-setting="droit_autre"><option value="oui">Autorisé</option><option value="non">Interdit</option></select></label>
+          <label class="droit-row"><span><b>Qui peut signaler</b><small>pour tous les cas ci-dessus</small></span>
+            <select data-setting="droit_adresses_qui"><option value="tous">Toute l'équipe</option><option value="responsable">Le responsable seulement</option></select></label>
+          <h4 class="droits-title">📝 Sur chaque maison</h4>
+          <label class="droit-row"><span><b>Notes sur les maisons</b><small>« chien », « repasser le soir »… (gardées d'une année sur l'autre)</small></span>
+            <select data-setting="droit_notes"><option value="tous">Toute l'équipe</option><option value="responsable">Le responsable seulement</option><option value="non">Personne</option></select></label>
+          <label class="droit-row"><span><b>Immeubles</b><small>nombre de logements d'une adresse</small></span>
+            <select data-setting="droit_logements"><option value="tous">Toute l'équipe</option><option value="responsable">Le responsable seulement</option><option value="non">Personne</option></select></label>
+          <h4 class="droits-title">👥 Équipe et caisse</h4>
+          <label class="droit-row"><span><b>Le responsable ajoute ou retire des équipiers</b><small>remplaçant d'un absent, renfort</small></span>
+            <select data-setting="droit_remplacants"><option value="oui">Oui</option><option value="non">Non, c'est l'admin</option></select></label>
+          <label class="droit-row"><span><b>Le responsable indique l'avancement</b><small>à faire, en cours, terminé</small></span>
+            <select data-setting="droit_avancement"><option value="oui">Oui</option><option value="non">Non, c'est l'admin</option></select></label>
+          <label class="droit-row"><span><b>Annuler un don saisi par erreur</b><small>le don reste au registre, barré</small></span>
+            <select data-setting="droit_annuler_dons"><option value="tous">Chaque équipier (ses dons)</option><option value="responsable">Le responsable seulement</option></select></label>
+          <label class="droit-row"><span><b>Le responsable ajoute de l'argent en plus</b><small>quand la maison est inconnue</small></span>
+            <select data-setting="droit_argent_plus"><option value="oui">Oui</option><option value="non">Non, c'est le trésorier</option></select></label>
+        </div>
+      </section>
     </div>
   </main>
 
