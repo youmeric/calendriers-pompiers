@@ -159,6 +159,15 @@ sur Courzieu et Brussieu (69690).
     le responsable du secteur peut aussi l'ajouter depuis la caisse de son appli
     (« ＋ Argent en plus »). Aucune maison n'est validée ; le don compte dans le
     total du secteur et entre au registre comme « Sans adresse (argent en plus) ».
+  - **📚 Historique des tournées** (onglet « Suivi ») : chaque année, l'appli garde
+    une **photo des tournées** (maisons de chaque tournée, responsable, équipe).
+    Elle suit les changements tant que les équipes passent des maisons, puis ne
+    bouge plus : redécouper les tournées pour l'année suivante ne change pas
+    l'historique (« 📸 Reprendre la photo » pour l'année en cours si besoin).
+    Le **bilan de l'année** se lit au choix sur les **tournées d'alors** ou sur
+    les **tournées d'aujourd'hui** (chaque maison rangée dans la tournée où elle
+    est maintenant : un quartier qui change de tournée apporte ses chiffres), avec
+    un tableau **année par année** (dons, maisons faites, € par maison).
   - **🧾 Dossier comptable** (`/fiscal.html`, bouton dans « Trésorerie », droit
     *Dons et caisse*) — de quoi répondre à un contrôle :
     - **registre des dons inaltérable** : chaque don reçoit un **numéro d'ordre**

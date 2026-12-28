@@ -293,6 +293,33 @@
     }
   });
 
+  // ---- historique des tournées (photo de chaque année) ----
+  async function loadHistorique() {
+    const h = await api("/api/admin/historique");
+    const dt = (iso) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+    $("histo-list").innerHTML = `<div class="bilan-table-wrap"><table class="bilan-table histo-table stack"><thead><tr>
+        <th>Tournée</th><th>Maisons faites</th><th>Dons</th><th>Photo des tournées</th><th></th></tr></thead><tbody>
+      ${h.annees.map((y) => `<tr><td><b>${y.annee}</b>${y.courante ? ` <span class="hint">en cours</span>` : ""}</td>
+        <td>${y.fait}</td><td><b>${euros(y.dons.total)}</b> <small>${y.dons.nb} don${y.dons.nb > 1 ? "s" : ""}</small></td>
+        <td>${y.photo ? `${y.photo.nb} tournée${y.photo.nb > 1 ? "s" : ""} <small>${y.photo.par === "automatique" ? "prise automatiquement" : `reprise par ${escapeHtml(y.photo.par)}`} le ${dt(y.photo.saved_at)}</small>` : `<span class="hint">aucune (avant l'historique)</span>`}</td>
+        <td class="histo-actions">
+          ${y.photo ? `<a class="btn small" href="/bilan.html?annee=${y.annee}&vue=alors" target="_blank" rel="noopener">Tournées d'alors</a>` : ""}
+          <a class="btn small" href="/bilan.html?annee=${y.annee}&vue=aujourdhui" target="_blank" rel="noopener">Sur les tournées d'aujourd'hui</a>
+          ${y.courante && can("secteurs", "suivi") ? `<button type="button" class="btn small" data-act="photo" title="À faire si vous avez retouché les tournées en cours de saison sans que des maisons aient été passées depuis">📸 Reprendre la photo</button>` : ""}
+        </td></tr>`).join("")}
+      </tbody></table></div>`;
+  }
+  $("histo-section").addEventListener("toggle", () => { if ($("histo-section").open) loadHistorique().catch((e) => showToast(e.message, true)); });
+  $("histo-list").addEventListener("click", async (e) => {
+    if (!e.target.closest('[data-act="photo"]')) return;
+    if (!confirm("Reprendre la photo des tournées de l'année en cours telles qu'elles sont maintenant ?")) return;
+    try {
+      await api("/api/admin/historique/photo", { method: "POST" });
+      showToast("Photo des tournées reprise ✓");
+      await loadHistorique();
+    } catch (err) { showToast(err.message, true); }
+  });
+
   async function render() {
     const none = Promise.resolve(null);
     const reglages = !$("reglages-view").hidden;

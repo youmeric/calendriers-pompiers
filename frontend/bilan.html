@@ -17,6 +17,13 @@
         <span>Tournée</span>
         <select id="rp-annee" aria-label="Année de la tournée"></select>
       </label>
+      <label class="plan-choice">
+        <span>Tournées</span>
+        <select id="rp-vue" aria-label="Quelles tournées">
+          <option value="alors">Telles qu'elles étaient</option>
+          <option value="aujourdhui">D'aujourd'hui (par maison)</option>
+        </select>
+      </label>
       <button id="rp-print" class="btn primary" type="button">🖨 Imprimer / PDF</button>
       <a class="btn" href="/admin#bilan">← Retour à l'admin</a>
     </div>
@@ -53,6 +60,11 @@
       <p id="rp-note" class="hint report-foot-note"></p>
     </section>
 
+    <section class="report-block" id="rp-evo-block" hidden>
+      <h2 id="rp-evo-title">Année par année</h2>
+      <div class="report-table-wrap"><table id="rp-evo" class="report-table report-evo"></table></div>
+      <p id="rp-evo-note" class="hint report-foot-note"></p>
+    </section>
     <section class="report-block">
       <h2>Caisse</h2>
       <p id="rp-caisse"></p>

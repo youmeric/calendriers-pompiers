@@ -9,7 +9,7 @@
     connexion: "Connexion", "connexion.echec": "Connexion refusée",
     statut: "Statut d'une maison", note: "Note", signalement: "Signalement", "signalement.traite": "Signalement traité",
     "don.ajout": "Don enregistré", "don.statut": "Paiement validé / refusé", "don.suppression": "Don annulé",
-    "don.annexe": "Don hors tournée", "don.sans_adresse": "Argent en plus (sans adresse)",
+    "don.annexe": "Don hors tournée", "don.sans_adresse": "Argent en plus (sans adresse)", "historique.photo": "Photo des tournées",
     "remise.declaree": "Remise de caisse", "remise.confirmee": "Remise confirmée", "remise.annulee": "Confirmation annulée",
     "remise.suppression": "Remise annulée",
     avancement: "Avancement du secteur", "equipe.modif": "Équipe modifiée", "equipe.renfort": "Équipier ajouté (terrain)",

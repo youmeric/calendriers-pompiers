@@ -255,6 +255,17 @@ def init_db() -> None:
                 created_at TEXT NOT NULL,
                 traite_le TEXT
             );
+            -- photo des tournées de chaque année (découpage, maisons, équipe) : l'historique reste
+            -- lisible quand les secteurs changent l'année suivante
+            CREATE TABLE IF NOT EXISTS tournees_annee (
+                annee INTEGER NOT NULL,
+                sector_id INTEGER NOT NULL,
+                position INTEGER NOT NULL,
+                data TEXT NOT NULL,
+                saved_at TEXT NOT NULL,
+                par TEXT NOT NULL DEFAULT '',
+                PRIMARY KEY (annee, sector_id)
+            );
             """
         )
         columns = {row[1] for row in conn.execute("PRAGMA table_info(sectors)")}
@@ -1035,6 +1046,39 @@ def set_signalement_statut(sig_id: int, statut: str) -> dict | None:
                      (statut, None if statut == "nouveau" else _now(), sig_id))
         conn.commit()
     return get_signalement(sig_id)
+
+
+def save_photo(annee: int, rows: list[dict], par: str) -> None:
+    """Remplace la photo des tournées d'une année : [{sector_id, data}] dans l'ordre."""
+    now = _now()
+    with get_conn() as conn:
+        conn.execute("DELETE FROM tournees_annee WHERE annee = ?", (annee,))
+        conn.executemany("INSERT INTO tournees_annee (annee, sector_id, position, data, saved_at, par) VALUES (?, ?, ?, ?, ?, ?)",
+                         [(annee, r["sector_id"], i, json.dumps(r["data"], ensure_ascii=False), now, par) for i, r in enumerate(rows)])
+        conn.commit()
+
+
+def get_photo(annee: int) -> list[dict]:
+    with get_conn() as conn:
+        rows = conn.execute("SELECT sector_id, data, saved_at, par FROM tournees_annee WHERE annee = ? ORDER BY position",
+                            (annee,)).fetchall()
+    return [{"sector_id": r[0], **json.loads(r[1]), "saved_at": r[2], "par": r[3]} for r in rows]
+
+
+def photo_years() -> dict[int, dict]:
+    """Années qui ont une photo des tournées : {annee: {saved_at, par, nb}}."""
+    with get_conn() as conn:
+        rows = conn.execute("SELECT annee, MAX(saved_at), MAX(par), COUNT(*) FROM tournees_annee GROUP BY annee").fetchall()
+    return {r[0]: {"saved_at": r[1], "par": r[2], "nb": r[3]} for r in rows}
+
+
+def last_activity(annee: int) -> str | None:
+    """Dernier geste de la tournée d'une année sur le terrain (maison passée, don sur une maison), en heure ISO UTC.
+    Les dons saisis après coup par le trésorier (hors tournée, sans maison) ne comptent pas."""
+    with get_conn() as conn:
+        a = conn.execute("SELECT MAX(updated_at) FROM address_status WHERE annee = ?", (annee,)).fetchone()[0]
+        d = conn.execute("SELECT MAX(created_at) FROM dons WHERE annee = ? AND address_id != ''", (annee,)).fetchone()[0]
+    return max((x for x in (a, d) if x), default=None)
 
 
 def list_annees() -> list[int]:

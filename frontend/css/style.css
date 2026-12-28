@@ -2320,3 +2320,10 @@ body.terrain.theme-dark .ent-name { color: #cbd5e1; }
 #sig-new { grid-template-columns: 84px minmax(0, 1fr); }
 #sig-new .field { min-width: 0; }
 #sig-new input { width: 100%; min-width: 0; box-sizing: border-box; }
+/* historique des tournées (onglet Suivi) */
+.histo-section summary { cursor: pointer; }
+.histo-section[open] summary { margin-bottom: 6px; }
+.histo-table td small { display: block; color: var(--muted); }
+.histo-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.report-evo td { white-space: nowrap; }
+.report-evo th.cur { color: var(--text); }
