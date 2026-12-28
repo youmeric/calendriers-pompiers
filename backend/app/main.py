@@ -1625,6 +1625,8 @@ def admin_save_settings(payload: SettingsIn, request: Request):
         if not auth.has_perm(request, *SETTING_PERMS.get(key, ("reglages",))):
             raise HTTPException(status_code=403, detail="Votre rôle ne permet pas de changer ce réglage")
     before = admin_get_settings(request)
+    if payload.annee is not None and payload.annee != _annee():
+        _photo_auto(throttle=False)  # passage à une autre année : la photo de la tournée qui se termine est à jour
     if payload.suivi_adresses is not None:
         db.set_setting("suivi_adresses", "1" if payload.suivi_adresses else "0")
     if payload.annee is not None:
@@ -1996,6 +1998,7 @@ def admin_regenerate_code(personne_id: int, request: Request):
 
 @app.get("/api/admin/bilan", dependencies=[Depends(auth.require("suivi", "dons"))])
 def admin_bilan():
+    _photo_auto()
     annee = _annee()
     dons = db.list_dons(annee)
     rows = []
@@ -2017,65 +2020,166 @@ def admin_bilan():
                         for d in dons if d["statut"] == "attente"]}
 
 
-@app.get("/api/admin/bilan-annee", dependencies=[Depends(auth.require("dons"))])
-def admin_year_report(annee: int | None = None):
-    """Bilan d'une tournée comparé à la précédente, sur les secteurs actuels : les maisons et les dons
-    de l'an dernier sont rangés dans le secteur où se trouve aujourd'hui leur adresse."""
-    annees = db.list_annees()
-    annee = annee or _annee()
-    prev = max((a for a in annees if a < annee), default=None)
-    years = [y for y in (annee, prev) if y is not None]
-    people = {p["id"]: p["nom"] for p in db.list_personnes()}
+# ---- Historique : photo des tournées de chaque année -------------------------------------
+# Pendant la tournée, l'appli garde une photo du découpage (maisons de chaque tournée, équipe).
+# Elle suit les changements tant que les équipes passent des maisons, puis ne bouge plus :
+# redécouper les tournées pour l'année suivante ne change pas l'historique.
+
+def _parse_iso(v: str) -> dt.datetime:
+    t = dt.datetime.fromisoformat(v)
+    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+
+
+def _photo_rows() -> list[dict]:
+    labels = _sector_labels()
     teams = db.get_teams()
+    people = {p["id"]: p["nom"] for p in db.list_personnes()}
+    out = []
+    for t in _tours():
+        s = t["sector"]
+        team = teams.get(s["id"]) or {"membres": [], "date": "", "creneau": ""}
+        noms = lambda role: [people[m["personne_id"]] for m in team["membres"] if m["role"] == role and m["personne_id"] in people]  # noqa: E731
+        label = labels.get(s["id"], s["nom"])
+        out.append({"sector_id": s["id"], "data": {
+            "code": label.split(" ", 1)[0], "nom": s["nom"], "couleur": s["couleur"], "kind": s["kind"],
+            "commune": t["commune"], "slugs": t["slugs"], "adresses": [[sl, a["id"]] for sl, a in t["addrs"]],
+            "polygon": t["polygon"], "responsables": noms("responsable"), "equipiers": noms("equipier"),
+            "date": team.get("date") or "", "creneau": team.get("creneau") or ""}})
+    return out
 
-    def blank() -> dict:
-        return {"adresses": 0, "fait": 0, "absent": 0, "refus": 0, "dons": []}
 
-    rows, totals = [], {y: blank() for y in years}
-    tours = _tours()
-    per = {t["sector"]["id"]: {y: blank() for y in years} for t in tours}
-    for slug in _all_slugs():
-        _, _, by_sector = _sector_map(slug)
-        where = {a["id"]: sid for sid, addrs in by_sector.items() for a in addrs}
+def _photo_auto(throttle: bool = True) -> None:
+    """Met à jour la photo de l'année en cours si des maisons ont été passées depuis la dernière photo
+    (le découpage actuel est donc celui de la tournée). Appelé à la lecture du suivi et avant un changement."""
+    annee = _annee()
+    last = db.last_activity(annee)
+    if not last:
+        return
+    info = db.photo_years().get(annee)
+    if info:
+        saved = _parse_iso(info["saved_at"])
+        if _parse_iso(last) <= saved:
+            return  # rien de passé depuis : la photo est à jour (et ne suit pas les préparatifs de l'an prochain)
+        if throttle and dt.datetime.now(dt.timezone.utc) - saved < dt.timedelta(hours=1):
+            return
+    db.save_photo(annee, _photo_rows(), "automatique")
+
+
+@app.get("/api/admin/historique", dependencies=[Depends(auth.require("suivi", "dons"))])
+def admin_history():
+    """Les années de tournée, avec ou sans photo des tournées."""
+    _photo_auto()
+    photos = db.photo_years()
+    annees = sorted(set(db.list_annees()) | set(photos) | {_annee()}, reverse=True)
+    out = []
+    for y in annees:
+        dons = [d for d in db.list_dons(y) if d["statut"] == "ok"]
+        fait = sum(1 for slug in _all_slugs() for x in db.get_statuses(slug, y).values() if x.get("status") == "fait")
+        out.append({"annee": y, "courante": y == _annee(), "photo": photos.get(y), "fait": fait,
+                    "dons": _totaux(dons)})
+    return {"annee": _annee(), "annees": out}
+
+
+@app.post("/api/admin/historique/photo", dependencies=[Depends(auth.require("secteurs", "suivi"))])
+def admin_history_photo(request: Request):
+    """Reprend la photo des tournées de l'année en cours telles qu'elles sont maintenant."""
+    annee = _annee()
+    rows = _photo_rows()
+    db.save_photo(annee, rows, _actor(request)[0])
+    _log(request, "historique.photo", f"tournées {annee}", f"photo des {len(rows)} tournée(s) reprise à la main")
+    return {"annee": annee, "photo": db.photo_years().get(annee)}
+
+
+def _stats_par_groupe(where: dict[str, dict[str, int]], years: list[int], alias: dict[int, int]) -> tuple[dict, dict, dict]:
+    """Maisons et dons de chaque année rangés par groupe (tournée). where : {commune: {adresse: groupe}} ;
+    alias : groupe d'un don sans maison connue, d'après le secteur où il a été saisi."""
+    blank = lambda: {"adresses": 0, "fait": 0, "absent": 0, "refus": 0, "dons": []}  # noqa: E731
+    per: dict[int, dict] = {}
+    totals = {y: blank() for y in years}
+    annexes: dict[int, list] = {y: [] for y in years}
+    for g in set(alias.values()) | {g for m in where.values() for g in m.values()}:
+        per[g] = {y: blank() for y in years}
+    for slug, m in where.items():
         for y in years:
             statuses = db.get_statuses(slug, y)
-            for aid, sid in where.items():
+            for aid, g in m.items():
+                per[g][y]["adresses"] += 1
                 st = (statuses.get(aid) or {}).get("status")
-                per[sid][y]["adresses"] += 1
                 if st:
-                    per[sid][y][st] += 1
-            for d in db.list_dons(y):
-                if d["commune_slug"] != slug or d["statut"] != "ok":
-                    continue
-                sid = where.get(d["address_id"], d["sector_id"])
-                if sid in per:
-                    per[sid][y]["dons"].append(d)
-                else:
-                    totals[y]["dons"].append(d)  # secteur disparu : compté dans le total seulement
-    annexes = {y: [d for d in db.list_dons(y) if d["sector_id"] == ANNEXE and d["statut"] == "ok"] for y in years}
+                    per[g][y][st] += 1
+    for y in years:
+        for d in db.list_dons(y):
+            if d["statut"] != "ok":
+                continue
+            if d["sector_id"] == ANNEXE:
+                annexes[y].append(d)
+                continue
+            g = where.get(d["commune_slug"], {}).get(d["address_id"]) if d["address_id"] else None
+            g = alias.get(d["sector_id"]) if g is None else g
+            (per[g][y]["dons"] if g is not None else totals[y]["dons"]).append(d)  # secteur disparu : dans le total
+    return per, totals, annexes
+
+
+@app.get("/api/admin/bilan-annee", dependencies=[Depends(auth.require("dons"))])
+def admin_year_report(annee: int | None = None, vue: str | None = None):
+    """Bilan d'une tournée comparé aux autres années. Deux façons de compter :
+    « aujourdhui » : sur les tournées actuelles, chaque maison rangée dans la tournée où elle est aujourd'hui ;
+    « alors » : sur les tournées telles qu'elles étaient cette année-là (photo de l'année)."""
+    _photo_auto()
+    annees = db.list_annees()
+    annee = annee or _annee()
+    photos = db.photo_years()
+    if vue not in ("alors", "aujourdhui"):
+        vue = "alors" if annee < _annee() and annee in photos else "aujourdhui"
+    if vue == "alors" and annee not in photos:
+        vue = "aujourdhui"
+    prev = max((a for a in annees if a < annee), default=None)
+    years = sorted(set(annees) | {annee})[-8:]
+    if annee not in years:
+        years = sorted(years[1:] + [annee])
+    if prev is not None and prev not in years:
+        years = sorted(years + [prev])
+    where: dict[str, dict[str, int]] = {}
+    groups = []
+    if vue == "alors":
+        for t in db.get_photo(annee):
+            for sl, aid in t["adresses"]:
+                where.setdefault(sl, {})[aid] = t["sector_id"]
+            groups.append({"sector_id": t["sector_id"], "code": t["code"], "nom": t["nom"], "couleur": t["couleur"], "kind": t["kind"],
+                           "commune": t["commune"], "slug": (t.get("slugs") or [""])[0], "responsables": t["responsables"]})
+    else:
+        labels = _sector_labels()
+        teams = db.get_teams()
+        people = {p["id"]: p["nom"] for p in db.list_personnes()}
+        for t in _tours():  # chaque tournée une fois (la tournée des entreprises couvre plusieurs communes)
+            s = t["sector"]
+            for sl, a in t["addrs"]:
+                where.setdefault(sl, {})[a["id"]] = s["id"]
+            team = teams.get(s["id"]) or {"membres": []}
+            groups.append({"sector_id": s["id"], "code": labels.get(s["id"], "").split(" ", 1)[0], "nom": s["nom"],
+                           "couleur": s["couleur"], "kind": s["kind"], "commune": t["commune"], "slug": t["slug"],
+                           "responsables": [people[m["personne_id"]] for m in team["membres"]
+                                            if m["role"] == "responsable" and m["personne_id"] in people]})
+    alias = {g["sector_id"]: g["sector_id"] for g in groups}
+    per, totals, annexes = _stats_par_groupe(where, years, alias)
+    fmt = lambda v: {**{k: v[k] for k in ("adresses", "fait", "absent", "refus")}, "dons": _totaux(v["dons"])}  # noqa: E731
+    rows = []
+    for g in groups:
+        v = per.get(g["sector_id"]) or {y: {"adresses": 0, "fait": 0, "absent": 0, "refus": 0, "dons": []} for y in years}
+        for y in years:
+            for k in ("adresses", "fait", "absent", "refus"):
+                totals[y][k] += v[y][k]
+            totals[y]["dons"].extend(v[y]["dons"])
+        rows.append({**g, "annees": {str(y): fmt(v[y]) for y in years}})
     for y in years:  # dons hors tournée : sans adresse, comptés dans le total seulement
         totals[y]["dons"].extend(annexes[y])
-    for t in tours:  # chaque tournée une fois (la tournée des entreprises couvre plusieurs communes)
-        s = t["sector"]
-        team = teams.get(s["id"]) or {"membres": []}
-        rows.append({"sector_id": s["id"], "commune": t["commune"], "slug": t["slug"], "nom": s["nom"],
-                     "couleur": s["couleur"], "kind": s["kind"],
-                     "responsables": [people[m["personne_id"]] for m in team["membres"]
-                                      if m["role"] == "responsable" and m["personne_id"] in people],
-                     "annees": {}})
-        for y in years:
-            v = per[s["id"]][y]
-            for k in ("adresses", "fait", "absent", "refus"):
-                totals[y][k] += v[k]
-            totals[y]["dons"].extend(v["dons"])
-            rows[-1]["annees"][str(y)] = {**{k: v[k] for k in ("adresses", "fait", "absent", "refus")},
-                                         "dons": _totaux(v["dons"])}
     remises = db.list_remises(annee)
+    photo = photos.get(annee)
     return {
-        "annee": annee, "precedente": prev, "annees": annees, "secteurs": rows,
+        "annee": annee, "precedente": prev, "annees": annees, "colonnes": years, "secteurs": rows, "vue": vue,
+        "courante": _annee(), "photo": photo, "photos": sorted(photos),
         "annexes": {str(y): _totaux(v) for y, v in annexes.items()},
-        "totaux": {str(y): {**{k: t[k] for k in ("adresses", "fait", "absent", "refus")}, "dons": _totaux(t["dons"])}
-                   for y, t in totals.items()},
+        "totaux": {str(y): fmt(t) for y, t in totals.items()},
         "remises": {"nb": len(remises), "total": sum(r["especes_cents"] + r["cheques_cents"] for r in remises) / 100,
                     "confirmees": sum(1 for r in remises if r["confirme_le"])},
     }
@@ -2386,6 +2490,8 @@ def admin_close_year(payload: ClotureIn, request: Request):
     """Clôture : les montants de l'année sont figés et le registre est archivé avec son empreinte SHA-256."""
     if db.active_cloture(payload.annee):
         raise HTTPException(status_code=409, detail="Cette année est déjà clôturée")
+    if payload.annee == _annee():
+        _photo_auto(throttle=False)
     pending = [r for r in _registre(payload.annee) if r["statut"] == "attente"]
     if pending:
         raise HTTPException(status_code=409, detail=f"{len(pending)} paiement(s) carte encore en attente : validez-les ou annulez-les d'abord")
@@ -2575,6 +2681,7 @@ def admin_sans_adresse_cancel(don_id: int, request: Request, motif: str = ""):
 
 @app.put("/api/admin/secteurs/{sector_id}/equipe", dependencies=[Depends(auth.require("equipes"))])
 def admin_set_equipe(sector_id: int, payload: EquipeIn, request: Request):
+    _photo_auto(throttle=False)
     if sector_id not in db.existing_sector_ids():
         raise HTTPException(status_code=404, detail="Secteur inconnu (a-t-il été supprimé ?)")
     known = {p["id"] for p in db.list_personnes()}
@@ -2670,6 +2777,7 @@ def admin_sectors_impact(slug: str, payload: SectorsIn):
 @app.put("/api/admin/communes/{slug}/sectors", dependencies=[Depends(auth.require("secteurs"))])
 def admin_save_sectors(slug: str, payload: SectorsIn, request: Request):
     data = _load_commune(slug)
+    _photo_auto(throttle=False)  # l'historique garde les tournées telles qu'elles ont été faites
     impact = _sectors_impact(slug, data, payload)
     db.replace_sectors(slug, [s.model_dump() for s in payload.sectors])
     _log(request, "secteurs.enregistres", data["commune"]["nom"], f"{len(payload.sectors)} secteur(s) : " + ", ".join(x.nom for x in payload.sectors)[:300])
@@ -2698,6 +2806,7 @@ def admin_save_sectors(slug: str, payload: SectorsIn, request: Request):
 
 @app.put("/api/admin/communes/{slug}/excluded", dependencies=[Depends(auth.require("secteurs"))])
 def admin_set_excluded(slug: str, payload: ExclusionIn, request: Request):
+    _photo_auto(throttle=False)
     data = _load_commune(slug)
     known = _address_ids(slug, data)
     unknown = [a for a in payload.address_ids if a not in known]
@@ -2726,6 +2835,7 @@ def admin_get_version(slug: str, version_id: int):
 
 @app.post("/api/admin/communes/{slug}/reset-statuses", dependencies=[Depends(auth.require("suivi"))])
 def admin_reset_statuses(slug: str, request: Request):
+    _photo_auto(throttle=False)
     data = _load_commune(slug)
     db.reset_statuses(slug)
     _log(request, "statuts.remise_a_zero", data["commune"]["nom"], f"tournée {_annee()}")

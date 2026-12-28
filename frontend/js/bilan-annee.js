@@ -2,7 +2,7 @@
    dons par secteur comparés à la tournée précédente, détail par secteur, caisse. */
 (() => {
   "use strict";
-  const { escapeHtml, fetchJSON, showToast, sectorCode } = window.Common;
+  const { escapeHtml, fetchJSON, showToast } = window.Common;
   const $ = (id) => document.getElementById(id);
   const euros = (v) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 0 })} €`;
   const euros2 = (v) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
@@ -104,7 +104,7 @@
     rows.forEach((s, i) => {
       const y = top + i * band + 4;
       const now = s.annees[Y].dons.total;
-      const name = `${codes.get(s.sector_id) || ""} ${s.nom}`;
+      const name = `${s.code || codes.get(s.sector_id) || ""} ${s.nom}`;
       svg += `<text x="${labelW - 10}" y="${y + (P ? bar + 1 : bar / 2)}" class="lbl" text-anchor="end" dominant-baseline="middle">${escapeHtml(name.length > 26 ? `${name.slice(0, 25)}…` : name)}</text>`;
       svg += `<path d="${roundedBar(labelW, y, Math.max(1, sx(now) - labelW), bar, 0, 4)}" fill="${COLOR_NOW}"><title>${escapeHtml(name)} — ${Y} : ${euros2(now)}</title></path>`;
       svg += `<text x="${sx(now) + 6}" y="${y + bar / 2}" class="val" dominant-baseline="middle">${euros(now)}</text>`;
@@ -126,7 +126,7 @@
       <td>${x.dons.nb}</td><td><b>${euros2(x.dons.total)}</b></td><td>${x.dons.nb ? euros2(x.dons.total / x.dons.nb) : "—"}</td>
       ${P ? `<td>${euros2(px.dons.total)}</td><td>${evolution(x.dons.total, px.dons.total) || "—"}</td>` : ""}</tr>`;
     const body = r.secteurs.map((s) => line(
-      `<b>${escapeHtml(codes.get(s.sector_id) || "")}</b> ${escapeHtml(s.nom)}<small>${escapeHtml(s.commune)}</small>`,
+      `<b>${escapeHtml(s.code || codes.get(s.sector_id) || "")}</b> ${escapeHtml(s.nom)}<small>${escapeHtml(s.commune)}</small>`,
       escapeHtml(s.responsables.join(", ") || "—"), s.annees[Y], P ? s.annees[P] : null,
     )).join("");
     const ax = r.annexes || {};
@@ -134,35 +134,55 @@
       <td>${ax[Y].nb}</td><td><b>${euros2(ax[Y].total)}</b></td><td>${euros2(ax[Y].total / ax[Y].nb)}</td>
       ${P ? `<td>${ax[P] ? euros2(ax[P].total) : "—"}</td><td>${ax[P] ? evolution(ax[Y].total, ax[P].total) || "—" : "—"}</td>` : ""}</tr>` : "";
     $("rp-table").innerHTML = `${head}<tbody>${body}${annexe}${line("<b>Total</b>", "", r.totaux[Y], P ? r.totaux[P] : null, "total")}</tbody>`;
-    $("rp-note").textContent = P
-      ? `Pour comparer à surface égale, les maisons et les dons de ${P} sont rangés dans le secteur où se trouve aujourd'hui leur adresse.`
-      : "Première tournée enregistrée : la comparaison apparaîtra l'an prochain.";
+    $("rp-note").textContent = !P ? "Première tournée enregistrée : la comparaison apparaîtra l'an prochain."
+      : r.vue === "alors"
+        ? `Tournées telles qu'elles étaient en ${Y}. Pour comparer à surface égale, ${P} est compté sur les mêmes maisons.`
+        : `Tournées d'aujourd'hui : les maisons et les dons de chaque année sont rangés dans la tournée où se trouve aujourd'hui leur adresse (l'argent sans maison reste avec sa tournée).`;
   }
 
-  async function load(annee) {
+  /** Année par année : ce que les maisons de chaque tournée ont donné, sur toutes les tournées enregistrées. */
+  function evolutionTable(r) {
+    const years = r.colonnes || [];
+    $("rp-evo-block").hidden = years.length < 2;
+    if (years.length < 2) return;
+    const cell = (x, prev) => `<td><b>${euros(x.dons.total)}</b>${prev ? ` ${evolution(x.dons.total, prev.dons.total)}` : ""}<small>${x.fait} faite${x.fait > 1 ? "s" : ""}${x.fait ? ` · ${euros2(x.dons.total / x.fait)} / maison` : ""}</small></td>`;
+    const row = (label, a, cls = "") => `<tr class="${cls}"><td>${label}</td>${years.map((y, i) => cell(a[String(y)], i ? a[String(years[i - 1])] : null)).join("")}</tr>`;
+    $("rp-evo").innerHTML = `<thead><tr><th>Tournée</th>${years.map((y) => `<th${y === r.annee ? ' class="cur"' : ""}>${y}</th>`).join("")}</tr></thead><tbody>`
+      + r.secteurs.map((s) => row(`<b>${escapeHtml(s.code || "")}</b> ${escapeHtml(s.nom)}`, s.annees)).join("")
+      + row("<b>Total</b>", r.totaux, "total") + "</tbody>";
+    $("rp-evo-title").textContent = r.vue === "alors" ? `Les maisons des tournées ${r.annee}, année par année` : "Les maisons des tournées d'aujourd'hui, année par année";
+    $("rp-evo-note").textContent = "Chaque colonne compte, pour cette année-là, les maisons qui sont dans la tournée de la ligne : on voit ce qu'un même quartier donne d'une année sur l'autre, même si les tournées ont été redécoupées.";
+  }
+
+  async function load(annee, vue) {
     let r;
     try {
-      r = await fetchJSON(`/api/admin/bilan-annee${annee ? `?annee=${annee}` : ""}`);
+      const q = new URLSearchParams();
+      if (annee) q.set("annee", annee);
+      if (vue) q.set("vue", vue);
+      r = await fetchJSON(`/api/admin/bilan-annee${q.toString() ? `?${q}` : ""}`);
     } catch (err) {
       if (err.status === 401) { $("rp-login").hidden = false; return; }
       showToast(err.message, true);
       return;
     }
-    const index = await fetchJSON("/api/communes");
-    const codes = new Map();
-    for (const c of index.communes) {
-      const d = await fetchJSON(`/api/communes/${encodeURIComponent(c.slug)}`);
-      d.sectors.forEach((s, i) => codes.set(s.id, sectorCode(d.commune.nom, i, s)));
-    }
+    const codes = new Map(); // codes des tournées : donnés par le serveur (ceux de l'année pour les tournées d'alors)
+    const hasPhoto = (r.photos || []).includes(r.annee);
+    $("rp-vue").value = r.vue;
+    $("rp-vue").querySelector('option[value="alors"]').disabled = !hasPhoto;
+    $("rp-vue").title = hasPhoto ? "" : "Pas de photo des tournées pour cette année";
+    history.replaceState(null, "", `?annee=${r.annee}&vue=${r.vue}`);
     const years = [...new Set([...r.annees, r.annee])].sort((a, b) => b - a);
     $("rp-annee").innerHTML = years.map((y) => `<option value="${y}"${y === r.annee ? " selected" : ""}>${y}</option>`).join("");
     $("rp-title").textContent = `Bilan de la tournée des calendriers ${r.annee}`;
     document.title = `Bilan ${r.annee} — ${(window.CASERNE || {}).nom || ""}`;
-    $("rp-sub").textContent = r.precedente ? `Comparé à la tournée ${r.precedente}` : "Première tournée enregistrée sur le site";
+    $("rp-sub").textContent = `${r.vue === "alors" ? `Tournées telles qu'elles étaient en ${r.annee}` : "Sur les tournées d'aujourd'hui"}`
+      + (r.precedente ? ` · comparé à ${r.precedente}` : " · première tournée enregistrée sur le site");
     kpis(r);
     modes(r.totaux[String(r.annee)]);
     chart(r, codes);
     table(r, codes);
+    evolutionTable(r);
     const c = r.remises;
     $("rp-caisse").innerHTML = c.nb
       ? `${c.nb} remise${c.nb > 1 ? "s" : ""} au trésorier pour <b>${euros2(c.total)}</b> (espèces et chèques), dont ${c.confirmees} confirmée${c.confirmees > 1 ? "s" : ""} à réception. Les paiements par carte arrivent directement sur le compte SumUp.`
@@ -171,7 +191,9 @@
     $("rp-sheet").hidden = false;
   }
 
-  $("rp-annee").addEventListener("change", () => load($("rp-annee").value));
+  $("rp-annee").addEventListener("change", () => load($("rp-annee").value));  // vue par défaut de l'année choisie
+  $("rp-vue").addEventListener("change", () => load($("rp-annee").value, $("rp-vue").value));
   $("rp-print").addEventListener("click", () => window.print());
-  load(new URLSearchParams(location.search).get("annee"));
+  const params = new URLSearchParams(location.search);
+  load(params.get("annee"), params.get("vue"));
 })();
