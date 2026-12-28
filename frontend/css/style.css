@@ -3608,7 +3608,7 @@ body.admin.plateforme #reglages, body.admin.plateforme #comptes { max-width: 820
 .droit-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
 .droit-row > span { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
 .droit-row small { color: var(--muted); font-size: 12.5px; }
-.droit-row select { flex: 0 0 auto; width: 210px; max-width: 48%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; font: inherit; font-size: 14px; background: #fff; }
+.droit-row select { flex: 0 0 auto; width: 224px; max-width: 48%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; font: inherit; font-size: 14px; background: #fff; }
 .droit-row select.droit-off { color: #b91c1c; }
 .droit-row select.droit-auto { color: #15803d; }
 @media (max-width: 560px) {
