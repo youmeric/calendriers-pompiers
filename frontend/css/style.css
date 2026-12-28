@@ -2299,3 +2299,24 @@ body.terrain.theme-dark .ent-name { color: #cbd5e1; }
   .reglages-grid .settings-card { columns: 2; column-gap: 32px; }
   .reglages-grid .settings-card > * { break-inside: avoid; }
 }
+
+/* Réglages : ce que les équipes peuvent faire */
+.reglages-grid .droits-card { margin-top: 16px; }
+@media (min-width: 1200px) { .reglages-grid .settings-card.droits-card { columns: 1; } }
+.droits-group { border: 0; padding: 0; margin-top: 4px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 2px 28px; }
+.droits-title { grid-column: 1 / -1; margin: 14px 0 4px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.droit-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.droit-row > span { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+.droit-row small { color: var(--muted); font-size: 12.5px; }
+.droit-row select { flex: 0 0 auto; width: 210px; max-width: 48%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; font: inherit; font-size: 14px; background: #fff; }
+.droit-row select.droit-off { color: #b91c1c; }
+.droit-row select.droit-auto { color: #15803d; }
+@media (max-width: 560px) {
+  .droit-row { flex-direction: column; align-items: stretch; gap: 6px; }
+  .droit-row select { width: 100%; max-width: none; }
+}
+.sig-auto { font-size: 13px; font-weight: 600; color: #15803d; }
+/* signalement : numéro étroit, rue sur le reste (la fenêtre ne déborde plus sur téléphone) */
+#sig-new { grid-template-columns: 84px minmax(0, 1fr); }
+#sig-new .field { min-width: 0; }
+#sig-new input { width: 100%; min-width: 0; box-sizing: border-box; }

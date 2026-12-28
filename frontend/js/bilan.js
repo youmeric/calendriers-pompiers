@@ -60,6 +60,7 @@
         el.placeholder = st[`${k}_set`] ? "réglé (laisser vide pour le garder)" : "";
       } else if (fields && st[k] !== undefined) el.value = st[k];
     });
+    droitColors();
     $("offsite-webdav").hidden = st.offsite_mode !== "webdav";
     $("offsite-dossier").hidden = st.offsite_mode !== "dossier";
     $("offsite-test").hidden = !st.offsite_mode;
@@ -72,6 +73,15 @@
     $("rgpd-status").textContent = p ? `Dernier nettoyage : ${new Date(p.at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} — `
       + `${p.telephones} téléphone(s), ${p.notes} note(s), ${p.connexions} connexion(s), ${p.journal} ligne(s) de journal effacé(s).` : "";
   }
+
+  // ce que les équipes peuvent faire : couleur selon le choix (vert : tout de suite, rouge : interdit)
+  function droitColors() {
+    document.querySelectorAll(".droits-group select").forEach((el) => {
+      el.classList.toggle("droit-off", el.value === "non");
+      el.classList.toggle("droit-auto", el.value === "direct");
+    });
+  }
+  document.querySelectorAll(".droits-group select").forEach((el) => el.addEventListener("change", droitColors));
 
   document.querySelectorAll("#reglages-view .set-group [data-setting]").forEach((el) => el.addEventListener("change", () => {
     const k = el.dataset.setting;
@@ -165,6 +175,7 @@
     manquante: ["🏠", "Maison manquante"], vide: ["🚫", "Maison vide / pas une habitation"],
     erreur: ["✏️", "Adresse fausse"], entreprise: ["🏢", "C'est une entreprise"], autre: ["⚠", "Autre problème"],
   };
+  const AUTO = { manquante: "maison ajoutée", erreur: "adresse corrigée", vide: "maison retirée de la liste", entreprise: "passée dans la tournée des entreprises" };
   let sigLayer = null;
   let sigs = [];
 
@@ -180,7 +191,12 @@
       const where = (x.type === "manquante" ? [x.numero, x.nom_voie].filter(Boolean).join(" ") || "position sur la carte" : x.adresse || x.address_id)
         + (x.entreprise ? ` · 🏢 « ${x.entreprise} »` : x.entreprise === "" && x.type === "manquante" ? " · 🏢 entreprise" : "");
       let actions = "";
-      if (x.statut !== "nouveau") {
+      if (x.statut === "auto") {
+        const undo = (x.type === "manquante" || x.type === "vide") && x.address_id;
+        actions = `<span class="sig-auto">⚡ ${AUTO[x.type] || "appliqué"} tout de suite${x.traite_le ? ` le ${when(x.traite_le)}` : ""}</span>
+          ${undo ? `<button type="button" class="btn small" data-act="defaire">${x.type === "manquante" ? "Défaire (retirer la maison)" : "Défaire (remettre la maison)"}</button>`
+            : `<small class="hint sig-hint">Pour revenir dessus : onglet Secteurs, cliquez la maison.</small>`}`;
+      } else if (x.statut !== "nouveau") {
         actions = `<span class="hint">${x.statut === "traite" ? "✓ traité" : "ignoré"}${x.traite_le ? ` le ${when(x.traite_le)}` : ""}</span>
           <button type="button" class="btn small" data-act="rouvrir">Rouvrir</button>`;
       } else if (x.type === "entreprise") {
@@ -199,8 +215,11 @@
           : `<button type="button" class="btn small primary" data-act="exclure">Exclure l'adresse</button> <button type="button" class="btn small" data-act="ignore">Ignorer</button>`;
       } else if (x.address_id && !x.exclue) {
         // adresse fausse : on corrige le numéro / la rue ici (pour déplacer le point : onglet Secteurs)
-        actions = `<input class="sig-num" data-f="numero" value="${escapeHtml(x.numero_actuel || "")}" placeholder="N°" aria-label="Numéro" />
-          <input class="sig-voie" data-f="nom_voie" value="${escapeHtml(x.voie_actuelle || "")}" placeholder="Rue ou lieu-dit" aria-label="Rue" />
+        // pré-rempli avec ce que l'équipe propose, sinon l'adresse actuelle
+        const prop = !!x.nom_voie;
+        actions = `${prop ? `<small class="hint sig-hint">L'équipe propose : <b>${escapeHtml([x.numero, x.nom_voie].filter(Boolean).join(" "))}</b></small>` : ""}
+          <input class="sig-num" data-f="numero" value="${escapeHtml(prop ? x.numero : x.numero_actuel || "")}" placeholder="N°" aria-label="Numéro" />
+          <input class="sig-voie" data-f="nom_voie" value="${escapeHtml(prop ? x.nom_voie : x.voie_actuelle || "")}" placeholder="Rue ou lieu-dit" aria-label="Rue" />
           <button type="button" class="btn small primary" data-act="corriger">Corriger l'adresse</button>
           <button type="button" class="btn small" data-act="traite">Marquer traité</button> <button type="button" class="btn small" data-act="ignore">Ignorer</button>
           <small class="hint sig-hint">Mal placée sur la carte ? Onglet Secteurs, cliquez la maison → « Corriger l'adresse » → « Déplacer le point ».</small>`;
@@ -246,6 +265,7 @@
       flashSaved();
       if (body.action === "ajouter") showToast("Maison ajoutée à la liste ✓");
       if (body.action === "entreprise") showToast("Ajoutée à la tournée des entreprises ✓");
+      if (body.action === "defaire") showToast(x.type === "manquante" ? "Maison retirée de la liste" : "Maison remise dans la liste");
       if (body.action === "corriger") showToast("Adresse corrigée ✓ (les équipes la voient au prochain rafraîchissement)");
       await render();
     } catch (err) {

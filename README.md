@@ -259,6 +259,18 @@ sur Courzieu et Brussieu (69690).
     **déplacer le point** sur la carte. La maison garde son statut, sa note,
     ses logements et ses dons ; l'adresse d'origine reste notée (retour possible)
     et la correction est inscrite au journal.
+  - **Ce que les équipes peuvent faire** (onglet « Réglages », droit *Réglages*
+    ou *Équipes*) : pour chaque signalement (maison qui manque, numéro ou rue
+    faux, maison vide, entreprise, autre), **proposé** à l'admin (comme avant),
+    **appliqué tout de suite** (maison ajoutée, adresse corrigée, maison retirée,
+    passée dans la tournée des entreprises : l'admin le voit marqué « ⚡ tout de
+    suite » et peut « Défaire » un ajout ou un retrait) ou **interdit** (le
+    bouton disparaît de l'appli) ; qui peut signaler (toute l'équipe ou le
+    responsable) ; notes et immeubles (toute l'équipe, le responsable ou
+    personne) ; annuler un don (chaque équipier ou le responsable seulement) ;
+    le responsable peut-il ajouter des équipiers, indiquer l'avancement, ajouter
+    de l'argent en plus. Par défaut : comme avant. L'admin peut toujours tout
+    faire, et le serveur refuse ce qui n'est pas permis.
   - **Heure exacte de validation** : chaque maison (et chaque logement, chaque
     don) garde l'heure à la seconde où elle a été validée dans l'appli et qui
     l'a fait : « ✓ 14:32:05 » dans la liste, « Fait aujourd'hui à 14:32:05 ·

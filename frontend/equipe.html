@@ -149,6 +149,7 @@
         <label id="sig-type-ent"><input type="radio" name="sig-type" value="entreprise" /><span>🏢 C'est une entreprise (à passer dans la tournée des entreprises)</span></label>
         <label><input type="radio" name="sig-type" value="autre" /><span>Autre problème</span></label>
       </div>
+      <p id="sig-new-hint" class="hint" hidden>La bonne adresse (facultatif) :</p>
       <div id="sig-new" class="field-row" hidden>
         <label class="field sig-num">N°<input id="sig-numero" type="text" maxlength="12" autocomplete="off" inputmode="numeric" /></label>
         <label class="field">Rue ou lieu-dit<input id="sig-voie" type="text" maxlength="120" autocomplete="off" /></label>
@@ -160,7 +161,7 @@
       <label class="field">Précisions (facultatif)
         <textarea id="sig-note" rows="2" maxlength="300" placeholder="Ex. : c'est le 12 bis, la maison est derrière la ferme…"></textarea>
       </label>
-      <p class="hint">L'administrateur vérifie et corrige la liste des maisons pour la suite.</p>
+      <p class="hint" id="sig-foot">L'administrateur vérifie et corrige la liste des maisons pour la suite.</p>
       <p id="sig-error" class="error-text" hidden></p>
       <div class="dialog-actions">
         <button type="button" class="btn" data-close>Annuler</button>
