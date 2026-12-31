@@ -3,7 +3,8 @@ import os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp(prefix="vitrine-")
 os.environ.update({"PLATFORM_DB_PATH": f"{TMP}/plateforme.db", "CASERNES_DIR": f"{TMP}/casernes", "PLATFORM_ADMIN_PASSWORD": "central-secret",
-                   "PLATFORM_DOMAIN": "almaneo.test", "PLATFORM_CONTACT_EMAIL": "contact@almaneo.test", "AUTO_BACKUP": "0"})
+                   "PLATFORM_DOMAIN": "almaneo.test", "PLATFORM_CONTACT_EMAIL": "contact@almaneo.test", "AUTO_BACKUP": "0",
+                   "PLATFORM_SAMEAS": "https://www.facebook.com/almaneo.test, pas-une-url, https://www.linkedin.com/company/almaneo-test"})
 sys.path.insert(0, os.path.dirname(HERE))
 from fastapi.testclient import TestClient  # noqa: E402
 from backend.app import main  # noqa: E402
@@ -78,7 +79,21 @@ with v:
     check(ml.status_code == 200 and "Mentions légales" in ml.text and "OVH SAS" in ml.text and "article 6, III, 2" in ml.text
           and "mailto:contact@almaneo.test" in ml.text and "__" not in ml.text.replace("__V__", ""), "mentions légales (éditeur, hébergeur, contact)")
     import re as _re
-    check("<title>Application calendrier des pompiers" in h and _re.search(r"<h1[^>]*>.*application de la tournée des calendriers", h), "référencement : titre et h1 avec « application calendrier pompiers »")
+    check("<title>Almaneo – Application de la tournée des calendriers des pompiers</title>" in h
+          and _re.search(r"<h1[^>]*>.*Almaneo, l'application de la tournée des calendriers", h), "référencement : la marque en tête du titre et du h1")
+    import json as _json
+    ld = _json.loads(_re.search(r'<script type="application/ld\+json">(.*?)</script>', h, _re.S).group(1))
+    kinds = {x["@type"]: x for x in ld["@graph"]}
+    org = kinds.get("Organization", {})
+    check(org.get("name") == "Almaneo" and org.get("email") == "contact@almaneo.test" and org["logo"]["url"].endswith("icone-512.png")
+          and org.get("sameAs") == ["https://www.facebook.com/almaneo.test", "https://www.linkedin.com/company/almaneo-test"]
+          and kinds["WebSite"]["name"] == "Almaneo" and kinds["SoftwareApplication"]["publisher"]["@id"] == org["@id"],
+          "données structurées : organisation (logo, contact, pages officielles), site et application")
+    sm = v.get("/sitemap.xml").text
+    for path, titre in (("/logiciel-tournee-calendriers", "Logiciel pour la tournée des calendriers"), ("/dons-caisse-amicale", "Dons et caisse de la tournée")):
+        pg = v.get(path)
+        check(pg.status_code == 200 and titre in pg.text and '"index, follow"' in pg.text and "__" not in pg.text.replace("__V__", "")
+              and f"{path}</loc>" in sm and f'href="{path}"' in h, f"page {path} : en ligne, au sitemap, liée depuis l'accueil")
     gd = v.get("/guide-tournee-calendriers")
     check(gd.status_code == 200 and "<h1>Organiser la tournée des calendriers des pompiers</h1>" in gd.text and "__" not in gd.text.replace("__V__", "")
           and "/guide-tournee-calendriers</loc>" in v.get("/sitemap.xml").text and 'href="/guide-tournee-calendriers"' in h, "guide de la tournée : page, sitemap et liens")

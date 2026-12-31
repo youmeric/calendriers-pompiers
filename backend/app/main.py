@@ -182,7 +182,7 @@ def _page(name: str, brand: bool = True) -> HTMLResponse:
         name = esc(plateforme.PLATFORM_NAME)
         site = f"https://{esc(plateforme.PLATFORM_DOMAIN or 'almaneo.fr')}/"
         html = (html.replace("__PROPULSE__", f'<p class="powered">propulsé par <a href="{site}" title="{name}, l\'application de la tournée des calendriers des sapeurs-pompiers"><b>{name}</b></a></p>' if multi
-                             else '<p class="made-with">Application de la tournée des calendriers : <a href="https://almaneo.fr/">Almaneo</a></p>')
+                             else "")
                 .replace("__PLATEFORME__", f'<section><h2 id="ml-plateforme">Application</h2><p>Ce site utilise <b>{name}</b>, '
                          "l'application de tournée des calendriers des sapeurs-pompiers. La caserne reste seule responsable "
                          "de ses données (voir ci-dessus).</p></section>" if multi else ""))
@@ -3143,7 +3143,37 @@ def _vitrine_page() -> HTMLResponse:
     html = (FRONTEND_DIR / "vitrine.html").read_text(encoding="utf-8").replace("__V__", ASSET_VERSION)
     html = (html.replace("__TARIFS__", tarifs["section"]).replace("__NAV_TARIFS__", tarifs["nav"])
             .replace("__CHAMP_FORMULE__", tarifs["champ"]).replace("__FAQ_PRIX__", tarifs["faq"]))
-    return HTMLResponse(_vitrine_fill(html), headers={"Cache-Control": "no-cache"})
+    html = _vitrine_fill(html).replace("__JSONLD__", _vitrine_jsonld())
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
+
+def _vitrine_jsonld() -> str:
+    """Données structurées de la page d'accueil : la marque (organisation), le site et l'application.
+    Elles aident Google à reconnaître le nom de la marque, même tapé seul."""
+    url = _site_url()
+    name = plateforme.PLATFORM_NAME
+    org = {"@type": "Organization", "@id": f"{url}#organisation", "name": name, "url": url,
+           "logo": {"@type": "ImageObject", "url": f"{url}img/almaneo/icone-512.png", "width": 512, "height": 512},
+           "image": f"{url}img/almaneo/partage.png",
+           "description": f"{name} édite l'application de la tournée des calendriers des sapeurs-pompiers, "
+                          "imaginée avec les sapeurs-pompiers de Courzieu (Rhône).",
+           "areaServed": {"@type": "Country", "name": "France"}}
+    if plateforme.PLATFORM_CONTACT_EMAIL:
+        org["email"] = plateforme.PLATFORM_CONTACT_EMAIL
+        org["contactPoint"] = {"@type": "ContactPoint", "contactType": "customer support", "email": plateforme.PLATFORM_CONTACT_EMAIL,
+                               "availableLanguage": "French"}
+    if plateforme.PLATFORM_SAMEAS:
+        org["sameAs"] = plateforme.PLATFORM_SAMEAS
+    graph = [org,
+             {"@type": "WebSite", "@id": f"{url}#site", "name": name, "alternateName": [plateforme.PLATFORM_DOMAIN or "almaneo.fr"],
+              "url": url, "inLanguage": "fr-FR", "publisher": {"@id": f"{url}#organisation"}},
+             {"@type": "SoftwareApplication", "name": name, "url": url, "applicationCategory": "BusinessApplication",
+              "operatingSystem": "Navigateur web (téléphone et ordinateur)", "inLanguage": "fr",
+              "publisher": {"@id": f"{url}#organisation"},
+              "description": "Application web pour la tournée des calendriers des amicales de sapeurs-pompiers : secteurs sur la carte, "
+                             "suivi des maisons sur téléphone même sans réseau, dons, reçus, caisse et dossier comptable.",
+              "image": f"{url}img/almaneo/partage.png"}]
+    return json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
 
 
 # pages secondaires du site vitrine : chemin -> (fichier, titre, description, indexée)
@@ -3156,6 +3186,12 @@ VITRINE_PAGES = {
                                    "de la tournée des calendriers des sapeurs-pompiers.", True),
     "/conditions-generales": ("conditions-generales", "Conditions générales de vente et d'utilisation",
                               "Abonnement, prix, données personnelles et engagements du service.", True),
+    "/logiciel-tournee-calendriers": ("logiciel-tournee-calendriers", "Logiciel pour la tournée des calendriers des pompiers : pourquoi et lequel",
+                                      "Papier, tableur ou application : ce qu'un logiciel apporte à la tournée des calendriers des "
+                                      "sapeurs-pompiers, et ce qu'il faut vérifier avant de choisir.", True),
+    "/dons-caisse-amicale": ("dons-caisse-amicale", "Dons et caisse de la tournée des calendriers : la méthode de l'amicale",
+                             "Enregistrer les dons, remettre la caisse au trésorier, déposer en banque et préparer le bilan de la "
+                             "tournée des calendriers des sapeurs-pompiers.", True),
 }
 VITRINE_PAGES_DIR = Path(__file__).parent / "vitrine_pages"
 _acces_ip: dict[str, list[float]] = {}

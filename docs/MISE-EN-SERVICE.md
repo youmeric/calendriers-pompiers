@@ -91,6 +91,7 @@ PLATFORM_DOMAIN=almaneo.fr
 PLATFORM_ADMIN_PASSWORD=(mot de passe long et unique de l'admin central)
 PLATFORM_CONTACT_EMAIL=(adresse affichée sur la vitrine, facultatif)
 PLATFORM_EDITEUR=(votre nom, pour les mentions du site vitrine)
+PLATFORM_SAMEAS=(facultatif : adresses des pages officielles Almaneo, séparées par des virgules, ex. https://www.facebook.com/…,https://www.linkedin.com/company/…)
 ```
 
 Puis :

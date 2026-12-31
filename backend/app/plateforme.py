@@ -24,6 +24,9 @@ PLATFORM_DOMAIN = (os.environ.get("PLATFORM_DOMAIN") or "").lower().strip(".")
 # nom de la plateforme (marque), affiché discrètement sur les sites des casernes
 PLATFORM_NAME = os.environ.get("PLATFORM_NAME") or "Almaneo"
 # site vitrine (almaneo.fr) : contact et éditeur affichés en bas de page
+# pages officielles de la marque (Facebook, LinkedIn, YouTube, fiche Google…), séparées par des virgules : Google s'en sert
+# pour reconnaître la marque (balise « sameAs » de la page d'accueil)
+PLATFORM_SAMEAS = [u.strip() for u in (os.environ.get("PLATFORM_SAMEAS") or "").split(",") if u.strip().startswith("https://")]
 PLATFORM_CONTACT_EMAIL = os.environ.get("PLATFORM_CONTACT_EMAIL") or (f"contact@{PLATFORM_DOMAIN}" if PLATFORM_DOMAIN else "")
 PLATFORM_EDITEUR = os.environ.get("PLATFORM_EDITEUR") or ""
 # mentions légales : à renseigner dès que le site est édité à titre professionnel (vente)

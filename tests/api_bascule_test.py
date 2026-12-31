@@ -80,7 +80,7 @@ with c:
     f = c.get("/api/admin/fiscal").json()
     check(f["synthese"]["total"] == 32 and len(f["registre"]) == 2, "registre et totaux repris (don de l'équipe + don hors tournée)")
     home = c.get("/").text
-    check("Sapeurs-pompiers de Courzieu" in home and "/logo?v=" in home and "propulsé par <b>Almaneo</b>" in home, "identité de Courzieu (nom, écusson)")
+    check("Sapeurs-pompiers de Courzieu" in home and "/logo?v=" in home and "l'application de la tournée des calendriers des sapeurs-pompiers\"><b>Almaneo</b></a>" in home, "identité de Courzieu (nom, écusson)")
     check(c.get(c.get("/api/admin/settings").json()["caserne_logo"]).content.startswith(b"\x89PNG"), "écusson de Courzieu repris")
     check(c.get("/api/admin/demarrage").json()["fait"], "pas de guide de démarrage pour une caserne déjà en service")
     check(c.get("/api/admin/sauvegardes").json()["sauvegardes"], "sauvegardes reprises")
