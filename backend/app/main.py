@@ -180,7 +180,9 @@ def _page(name: str, brand: bool = True) -> HTMLResponse:
         own = b["logo_perso"] or plateforme.current.get() is not None  # sinon : icônes de Courzieu
         multi = plateforme.current.get() is not None
         name = esc(plateforme.PLATFORM_NAME)
-        html = (html.replace("__PROPULSE__", f'<p class="powered">propulsé par <b>{name}</b></p>' if multi else "")
+        site = f"https://{esc(plateforme.PLATFORM_DOMAIN or 'almaneo.fr')}/"
+        html = (html.replace("__PROPULSE__", f'<p class="powered">propulsé par <a href="{site}" title="{name}, l\'application de la tournée des calendriers des sapeurs-pompiers"><b>{name}</b></a></p>' if multi
+                             else '<p class="made-with">Application de la tournée des calendriers : <a href="https://almaneo.fr/">Almaneo</a></p>')
                 .replace("__PLATEFORME__", f'<section><h2 id="ml-plateforme">Application</h2><p>Ce site utilise <b>{name}</b>, '
                          "l'application de tournée des calendriers des sapeurs-pompiers. La caserne reste seule responsable "
                          "de ses données (voir ci-dessus).</p></section>" if multi else ""))
