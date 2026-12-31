@@ -2327,3 +2327,5 @@ body.terrain.theme-dark .ent-name { color: #cbd5e1; }
 .histo-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .report-evo td { white-space: nowrap; }
 .report-evo th.cur { color: var(--text); }
+.made-with { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.made-with a { color: inherit; font-weight: 600; }
